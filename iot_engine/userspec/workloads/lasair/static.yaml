@@ -1,0 +1,19 @@
+# encoding: utf-8
+apiVersion: v1
+protocol: Modbus
+Kind: ModbusAction
+spec:
+  Return:
+    uuid: {{ uuidv4 }}
+    randomAlpha: {{ randAlpha 10 }}
+    randomNumber: {{ randNumeric 10 }}
+    randomAlphaNumber: {{ randAlphaNum 10 }}
+    name: {{ .Values.name }}
+    source: {{ .Values.source }}
+    coolStuff: {{ .Values.coolStuff }}
+    doesSupportBoolean: {{ .Values.doesSupportBoolean }}
+    values: {{ .Values | toJson }}
+    configmap: {{ toJson .ConfigMap }}
+    secrets: {{ toJson .Secret }}
+    nested:
+      nested: {{ .Values | toJson }}

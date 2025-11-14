@@ -1,0 +1,1 @@
+{{ template "ReadCoil" (dict "start" (Read .Params "address" 1) "quantity" (Read .Params "count" 1)) }}

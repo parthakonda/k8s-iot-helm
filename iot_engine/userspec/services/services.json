@@ -1,0 +1,385 @@
+{
+  "openapi": "3.0.0",
+  "servers": [],
+  "info": {
+    "version": "1.0.0",
+    "title": "agent api",
+    "description": "The api for Action Manager"
+  },
+  "paths": {
+    "/api/v1/balance/level-and-version": {
+      "get": {
+        "tags": ["heartbeat"],
+        "summary": "blank",
+        "operationId": "balance-telnet-level-and-version",
+        "description": "balance-telnet-level-and-version\n",
+        "spec": {
+          "matchLabel": "balance_agent/levelandversion.yaml"
+        },
+        "responses": {
+          "200": {
+            "description": "api result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "items": {
+                    "$ref": "#/components/schemas/heartbeat"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad input parameter"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/v1/balance/cancel": {
+      "get": {
+        "tags": ["cancel"],
+        "summary": "blank",
+        "operationId": "balance-telnet-cancel",
+        "description": "balance-telnet-cancel\n",
+        "spec": {
+          "matchLabel": "balance_agent/cancel.yaml"
+        },
+        "responses": {
+          "200": {
+            "description": "connect api result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "items": {
+                    "$ref": "#/components/schemas/heartbeat"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad input parameter"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/v1/balance/level-and-capacity": {
+      "get": {
+        "tags": ["heartbeat"],
+        "summary": "blank",
+        "operationId": "balance-telnet-level-and-capacity",
+        "description": "balance-telnet-level-and-capacity\n",
+        "spec": {
+          "matchLabel": "balance_agent/levelandcapacity.yaml"
+        },
+        "responses": {
+          "200": {
+            "description": "api result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "items": {
+                    "$ref": "#/components/schemas/heartbeat"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad input parameter"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/v1/balance/write-text-to-display": {
+      "post": {
+        "tags": ["write-text-to-display"],
+        "summary": "blank",
+        "operationId": "balance-telnet-write-text-to-display",
+        "description": "balance-telnet-write-text-to-display\n",
+        "spec": {
+          "matchLabel": "balance_agent/writetexttodisplay.yaml"
+        },
+        "responses": {
+          "200": {
+            "description": "api result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "items": {
+                    "$ref": "#/components/schemas/heartbeat"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad input parameter"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/v1/device-model": {
+      "get": {
+        "tags": ["device-model"],
+        "summary": "blank",
+        "operationId": "device-model",
+        "description": "device-model\n",
+        "spec": {
+          "matchLabel": "api/device_model.yaml"
+        },
+        "responses": {
+          "200": {
+            "description": "api result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "items": {
+                    "$ref": "#/components/schemas/heartbeat"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad input parameter"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      },
+      "post": {
+        "tags": ["device-model"],
+        "summary": "blank",
+        "operationId": "device-model",
+        "description": "device-model\n",
+        "spec": {
+          "matchLabel": "api/device_model.yaml"
+        },
+        "responses": {
+          "200": {
+            "description": "api result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "items": {
+                    "$ref": "#/components/schemas/heartbeat"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad input parameter"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/device_model"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/balance/sample": {
+      "get": {
+        "tags": ["sample"],
+        "summary": "blank",
+        "operationId": "balance-telnet-sample",
+        "description": "balance-telnet-sample\n",
+        "spec": {
+          "matchLabel": "balance_agent/sample.yaml"
+        },
+        "responses": {
+          "200": {
+            "description": "api result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "items": {
+                    "$ref": "#/components/schemas/heartbeat"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad input parameter"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/v1/read-input-register": {
+      "get": {
+        "tags": ["lasair-read-input-registers"],
+        "summary": "blank",
+        "operationId": "lasair-read-input-registers",
+        "description": "lasair-read-input-registers\n",
+        "spec": {
+          "matchLabel": "lasair/read-input-registers.yaml"
+        }
+      }
+    },
+    "/v1/read-holding-register": {
+      "get": {
+        "tags": ["lasair-read-holding-registers"],
+        "summary": "blank",
+        "operationId": "lasair-read-holding-registers",
+        "description": "lasair-read-holding-registers\n",
+        "spec": {
+          "matchLabel": "lasair/read-holding-registers.yaml"
+        }
+      }
+    },
+    "/v1/read-coil": {
+      "get": {
+        "tags": ["lasair-read-coils"],
+        "summary": "blank",
+        "operationId": "lasair-read-coils",
+        "description": "lasair-read-coils\n",
+        "spec": {
+          "matchLabel": "lasair/read-coils.yaml"
+        }
+      }
+    },
+    "/v1/write-coil": {
+      "post": {
+        "tags": ["lasair-write-coils"],
+        "summary": "blank",
+        "operationId": "lasair-write-coils",
+        "description": "lasair-write-coils\n",
+        "spec": {
+          "matchLabel": "lasair/write-coil.yaml"
+        }
+      }
+    },
+    "/v1/write-holding-register": {
+      "post": {
+        "tags": ["lasair-write-registers"],
+        "summary": "blank",
+        "operationId": "lasair-write-registers",
+        "description": "lasair-write-registers\n",
+        "spec": {
+          "matchLabel": "lasair/write-registers.yaml"
+        }
+      }
+    },
+    "/v1/start-sample": {
+      "post": {
+        "tags": ["lasair-write-registers"],
+        "summary": "blank",
+        "operationId": "lasair-write-registers",
+        "description": "lasair-write-registers\n",
+        "spec": {
+          "matchLabel": "lasair/start-sample.yaml"
+        }
+      }
+    },
+    "/v1/stop-sample": {
+      "get": {
+        "tags": ["lasair-write-registers"],
+        "summary": "blank",
+        "operationId": "lasair-write-registers",
+        "description": "lasair-write-registers\n",
+        "spec": {
+          "matchLabel": "lasair/stop-sample.yaml"
+        }
+      }
+    },
+    "/v1/sample-data": {
+      "get": {
+        "tags": ["lasair-write-registers"],
+        "summary": "blank",
+        "operationId": "lasair-write-registers",
+        "description": "lasair-write-registers\n",
+        "spec": {
+          "matchLabel": "lasair/sample-data.yaml"
+        }
+      }
+    },
+    "/v1/static": {
+      "get": {
+        "tags": ["lasair-write-registers"],
+        "summary": "blank",
+        "operationId": "lasair-write-registers",
+        "description": "lasair-write-registers\n",
+        "spec": {
+          "matchLabel": "lasair/static.yaml"
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "heartbeat": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "device_model": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "picture_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parameter": {
+            "type": "string",
+            "format": "binary"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sample_sop": {
+            "type": "string",
+            "format": "binary"
+          },
+          "flush_sop": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,193 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema",
+    "$id": "iot.k8s.api.database.v1.UpdateAPI",
+    "type": "object",
+    "title": "The root schema",
+    "description": "The root schema comprises the entire JSON document.",
+    "default": {},
+    "examples": [
+        {
+            "apiVersion": "v1",
+            "protocol": "Telnet",
+            "Kind": "Read",
+            "metadata": {
+                "name": "telnet property"
+            },
+            "spec": {
+                "name": "name of the property",
+                "command": {
+                    "value": "I1 {{ .Values.params }}",
+                    "successStatus": "",
+                    "errorStatus": ""
+                },
+                "params": "0"
+            }
+        }
+    ],
+    "required": [
+        "apiVersion",
+        "protocol",
+        "Kind",
+        "metadata",
+        "spec"
+    ],
+    "properties": {
+        "apiVersion": {
+            "$id": "#/properties/apiVersion",
+            "type": "string",
+            "title": "The apiVersion schema",
+            "description": "An explanation about the purpose of this instance.",
+            "default": "",
+            "examples": [
+                "v1"
+            ]
+        },
+        "protocol": {
+            "$id": "#/properties/protocol",
+            "type": "string",
+            "title": "The protocol schema",
+            "description": "An explanation about the purpose of this instance.",
+            "default": "",
+            "examples": [
+                "Telnet"
+            ]
+        },
+        "Kind": {
+            "$id": "#/properties/Kind",
+            "type": "string",
+            "title": "The Kind schema",
+            "description": "An explanation about the purpose of this instance.",
+            "default": "",
+            "examples": [
+                "Read"
+            ]
+        },
+        "metadata": {
+            "$id": "#/properties/metadata",
+            "type": "object",
+            "title": "The metadata schema",
+            "description": "An explanation about the purpose of this instance.",
+            "default": {},
+            "examples": [
+                {
+                    "name": "telnet property"
+                }
+            ],
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "name": {
+                    "$id": "#/properties/metadata/properties/name",
+                    "type": "string",
+                    "title": "The name schema",
+                    "description": "An explanation about the purpose of this instance.",
+                    "default": "",
+                    "examples": [
+                        "telnet property"
+                    ]
+                }
+            },
+            "additionalProperties": true
+        },
+        "spec": {
+            "$id": "#/properties/spec",
+            "type": "object",
+            "title": "The spec schema",
+            "description": "An explanation about the purpose of this instance.",
+            "default": {},
+            "examples": [
+                {
+                    "name": "name of the property",
+                    "command": {
+                        "value": "I1 {{ .Values.params }}",
+                        "successStatus": "",
+                        "errorStatus": ""
+                    },
+                    "params": "0"
+                }
+            ],
+            "required": [
+                "name",
+                "command",
+                "params"
+            ],
+            "properties": {
+                "name": {
+                    "$id": "#/properties/spec/properties/name",
+                    "type": "string",
+                    "title": "The name schema",
+                    "description": "An explanation about the purpose of this instance.",
+                    "default": "",
+                    "examples": [
+                        "name of the property"
+                    ]
+                },
+                "command": {
+                    "$id": "#/properties/spec/properties/command",
+                    "type": "object",
+                    "title": "The command schema",
+                    "description": "An explanation about the purpose of this instance.",
+                    "default": {},
+                    "examples": [
+                        {
+                            "value": "I1 {{ .Values.params }}",
+                            "successStatus": "",
+                            "errorStatus": ""
+                        }
+                    ],
+                    "required": [
+                        "value",
+                        "successStatus",
+                        "errorStatus"
+                    ],
+                    "properties": {
+                        "value": {
+                            "$id": "#/properties/spec/properties/command/properties/value",
+                            "type": "string",
+                            "title": "The value schema",
+                            "description": "An explanation about the purpose of this instance.",
+                            "default": "",
+                            "examples": [
+                                "I1 {{ .Values.params }}"
+                            ]
+                        },
+                        "successStatus": {
+                            "$id": "#/properties/spec/properties/command/properties/successStatus",
+                            "type": "string",
+                            "title": "The successStatus schema",
+                            "description": "An explanation about the purpose of this instance.",
+                            "default": "",
+                            "examples": [
+                                ""
+                            ]
+                        },
+                        "errorStatus": {
+                            "$id": "#/properties/spec/properties/command/properties/errorStatus",
+                            "type": "string",
+                            "title": "The errorStatus schema",
+                            "description": "An explanation about the purpose of this instance.",
+                            "default": "",
+                            "examples": [
+                                ""
+                            ]
+                        }
+                    },
+                    "additionalProperties": true
+                },
+                "params": {
+                    "$id": "#/properties/spec/properties/params",
+                    "type": "string",
+                    "title": "The params schema",
+                    "description": "An explanation about the purpose of this instance.",
+                    "default": "",
+                    "examples": [
+                        "0"
+                    ]
+                }
+            },
+            "additionalProperties": true
+        }
+    },
+    "additionalProperties": true
+}

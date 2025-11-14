@@ -1,0 +1,4 @@
+name: sample
+source: from yaml you can say
+coolStuff: I think so
+doesSupportBoolean: true

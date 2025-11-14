@@ -1,0 +1,1 @@
+{{ template "WriteCoil" (dict "start" 0 "data" 0) }}

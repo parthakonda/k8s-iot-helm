@@ -1,0 +1,1 @@
+{{ template "WriteCoil" (dict "start" (Read .Data "address") "data" (Read .Data "value")) }}

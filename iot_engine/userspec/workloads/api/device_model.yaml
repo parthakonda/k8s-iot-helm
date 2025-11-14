@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+protocol: Database
+Kind: CrudAPI
+metadata:
+  name: device_model
+spec:
+  name: device_model
+  table: device_model
+  seachable: true
+  orderBy: id

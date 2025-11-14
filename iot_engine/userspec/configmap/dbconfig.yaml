@@ -1,0 +1,13 @@
+apiVersion: v1
+protocol: configuration
+Kind: ConfigMap
+metadata:
+  name: databaseprod
+data:
+  host: localhost
+  port: 5432
+  username: sample
+  password: sample
+  name: sample
+  nested:
+    sample: configmap dynamic data

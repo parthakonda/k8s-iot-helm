@@ -1,0 +1,11 @@
+apiVersion: v1
+protocol: Telnet
+Kind: Write
+metadata:
+  name: write-text-to-display
+spec:
+  name: write-text-to-display
+  command:
+    value: D
+  data: 
+    message: {{ .Values.params.message }}

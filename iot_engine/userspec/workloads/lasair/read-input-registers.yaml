@@ -1,0 +1,1 @@
+{{ template "ReadInputRegister" (dict "start" (Read .Params "address" 0) "quantity" (Read .Params "count" 1) "type" (Read .Params "type" "string")) }}

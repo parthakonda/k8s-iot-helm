@@ -1,0 +1,9 @@
+apiVersion: v1
+protocol: Telnet
+Kind: Read
+metadata:
+  name: level-and-capacity
+spec:
+  name: level-and-capacity
+  command:
+    value: I2

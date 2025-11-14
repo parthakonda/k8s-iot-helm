@@ -1,0 +1,48 @@
+{{ define "ReadHoldingRegister" }}
+apiVersion: v1
+protocol: Modbus
+Kind: ReadHoldingRegister
+spec:
+  name: lasair-read-holding-registers
+  start: {{ .start }}
+  quantity: {{ .quantity }}
+  type: {{ Read . "type" "string" }}
+{{ end }}
+
+{{ define "ReadCoil" }}
+apiVersion: v1
+protocol: Modbus
+Kind: ReadCoil
+spec:
+  name: lasair-read-coils
+  start: {{ .start }}
+  quantity: {{ .quantity }}
+{{ end }}
+
+{{ define "ReadInputRegister" }}
+apiVersion: v1
+protocol: Modbus
+Kind: ReadInputRegister
+spec:
+  start: {{ .start }}
+  quantity: {{ .quantity }}
+  type: {{ Read . "type" "string" }}
+{{ end }}
+
+{{ define "WriteCoil" }}
+apiVersion: v1
+protocol: Modbus
+Kind: WriteCoil
+spec:
+  start: {{ .start }}
+  data: {{ .data }}
+{{ end }}
+
+{{ define "WriteRegister" }}
+apiVersion: v1
+protocol: Modbus
+Kind: WriteRegister
+spec:
+  start: {{ .start }}
+  data: {{ .data }}
+{{ end }}

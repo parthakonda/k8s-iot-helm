@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+protocol: Database
+Kind: ReadAPI
+metadata:
+  name: device-action
+spec:
+  name: device-action
+  table: device-action
+  seachable: true
+  orderBy: id

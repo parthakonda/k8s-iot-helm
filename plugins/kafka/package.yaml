@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: kafka-driver
+spec:
+  type: driver
+  version: 0.1.0
+  description: Produce device data to Apache Kafka topics, and consume topics to drive jobs.
+  author: k8s-iot-helm
+  license: MIT
+  protocols: [kafka]
+  command: ["./kafka-driver"]

@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: coap-driver
+spec:
+  type: driver
+  version: 0.1.0
+  description: Talk to constrained devices over CoAP (UDP) - get, post, put, delete, and observe a resource for changes.
+  author: k8s-iot-helm
+  license: MIT
+  protocols: [coap]
+  command: ["./coap-driver"]

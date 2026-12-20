@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: opcua-driver
+spec:
+  type: driver
+  version: 0.1.0
+  description: Read, write and subscribe to nodes on OPC UA servers - the common language of modern industrial equipment. This version connects without message security.
+  author: k8s-iot-helm
+  license: MIT
+  protocols: [opcua]
+  command: ["./opcua-driver"]

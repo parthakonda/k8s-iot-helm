@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Device",
+  "description": "One endpoint the agent talks to.",
+  "x-iot-group-version-kind": {
+    "group": "iot.phz",
+    "version": "v1",
+    "kind": "Device"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "iot.phz/v1"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "required": [
+        "protocol",
+        "address"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "description": "Name of the driver, for example modbus.",
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "description": "host:port of the device.",
+          "type": "string",
+          "pattern": "^[^:\\s]+:[0-9]+$"
+        },
+        "options": {
+          "description": "Driver-specific settings.",
+          "type": "object"
+        }
+      }
+    }
+  }
+}

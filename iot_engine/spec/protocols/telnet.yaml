@@ -1,0 +1,22 @@
+{{- /*
+  Reusable Telnet steps.
+
+      - name: Reset
+        {{- include "TelnetWrite" (dict "command" "@") | nindent 8 }}
+
+      level: {{ render "TelnetRead" (dict "command" "I2") | toJson }}
+*/ -}}
+
+{{- define "TelnetRead" -}}
+kind: Read
+spec:
+  command:
+    value: {{ .command | toJson }}
+{{- end -}}
+
+{{- define "TelnetWrite" -}}
+kind: Write
+spec:
+  command:
+    value: {{ .command | toJson }}
+{{- end -}}

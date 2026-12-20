@@ -1,1 +1,13 @@
-{{ template "WriteCoil" (dict "start" 0 "data" 0) }}
+apiVersion: modbus.iot.phz/v1
+kind: WriteCoil
+metadata:
+  name: lasair-stop-sample
+  labels:
+    app: lasair
+    action: stop-sample
+deviceSelector:
+  matchLabels:
+    model: lasair
+spec:
+  start: 0
+  data: 0

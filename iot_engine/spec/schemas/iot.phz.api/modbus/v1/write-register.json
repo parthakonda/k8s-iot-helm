@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WriteRegister",
+  "description": "Writes one holding register.",
+  "x-iot-group-version-kind": {
+    "group": "modbus.iot.phz",
+    "version": "v1",
+    "kind": "WriteRegister"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "modbus.iot.phz/v1"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "data"
+      ],
+      "properties": {
+        "start": {
+          "description": "Address of the first item, counted from 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "data": {
+          "description": "Value to write. Fractions are cut off.",
+          "type": "number",
+          "minimum": -32768,
+          "maximum": 65535
+        }
+      }
+    }
+  }
+}

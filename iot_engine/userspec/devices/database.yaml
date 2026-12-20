@@ -1,0 +1,14 @@
+# A database is a device like any other: the "database" driver talks to it.
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: maindb
+  labels:
+    role: database
+spec:
+  protocol: database
+  address: "{{ .ConfigMap.databaseprod.host }}:{{ .ConfigMap.databaseprod.port }}"
+  options:
+    name: {{ .ConfigMap.databaseprod.name | quote }}
+    user: {{ .ConfigMap.databaseprod.username | quote }}
+    password: {{ .Secret.databasecreds.password | quote }}

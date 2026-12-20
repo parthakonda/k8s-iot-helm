@@ -2,47 +2,23 @@ package loaders
 
 import (
 	"fmt"
+	"io/fs"
 
-	"github.com/Jeffail/gabs/v2"
-	"github.com/gobuffalo/packr"
-	"sigs.k8s.io/yaml"
+	"iot_engine/configs"
+	"iot_engine/resolvers"
 )
 
-// LoadConfigMaps - Loads the configMaps
-func LoadConfigMaps(path string) interface{} {
-	configMapsDefinitions := packr.NewBox(path)
-	payload := make(map[string]map[string]interface{})
-	for _, item := range configMapsDefinitions.List() {
-		configMapDefinition, _ := configMapsDefinitions.FindString(item)
-		// Compile the template for taking values from env or values.yaml
-		// Parse the template into json container
-		configMapDefinitionAsJsonString, jsonErr := yaml.YAMLToJSON([]byte(configMapDefinition))
-		if jsonErr != nil {
-			fmt.Println(jsonErr)
-		}
-		// fmt.Printf("%s", workloadDefinitionAsJsonString)
-		configMapJson, configMapJsonErr := gabs.ParseJSON(configMapDefinitionAsJsonString)
-		if configMapJsonErr != nil {
-			panic(configMapJsonErr)
-		}
-		input := configMapJson.Data().(map[string]interface{})
-		metadata := input["metadata"].(map[string]interface{})
-		name := metadata["name"].(string)
-		userData := input["data"].(map[string]interface{})
-		payload[name] = userData
+// LoadConfigMaps reads the ConfigMaps under fsys, keyed by metadata.name and
+// available to templates as .ConfigMap.<name>.<key>. A ConfigMap may itself
+// use .Values and the template functions (for example env).
+func LoadConfigMaps(fsys fs.FS, schemas *resolvers.Schemas, values map[string]interface{}) (map[string]map[string]interface{}, error) {
+	manifests, err := loadManifests(fsys, configs.ConfigMapKind, schemas, map[string]interface{}{"Values": values})
+	if err != nil {
+		return nil, fmt.Errorf("configmap %v", err)
 	}
-
-	// Temporary: TODO: Cleanup once documented
-	//sampleTemplateDefinition := "Hi {{ .ConfigMap.databaseprod.nested.sample }}. Welcome {{ .ConfigMap.lasair.host }}"
-	//sampleTemplate, err := template.New("sampleTemplate").Option("missingkey=error").Parse(sampleTemplateDefinition)
-	//if err != nil {
-	//	panic(err)
-	//}
-	//var templateBuffer bytes.Buffer
-	//executionErr := sampleTemplate.Execute(&templateBuffer, &binder)
-	//if executionErr != nil {
-	//	fmt.Println(executionErr)
-	//}
-	//fmt.Println(templateBuffer.String())
-	return payload
+	configMaps := map[string]map[string]interface{}{}
+	for _, item := range manifests {
+		configMaps[item.Metadata.Name] = item.Data
+	}
+	return configMaps, nil
 }

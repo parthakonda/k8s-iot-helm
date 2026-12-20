@@ -2,111 +2,157 @@ package resolvers
 
 import (
 	"fmt"
+	"io/fs"
+	"regexp"
 	"strings"
+	"text/template"
 
-	"github.com/Jeffail/gabs/v2"
-	"github.com/ghodss/yaml"
-	"github.com/gobuffalo/packr"
-	"github.com/patrickmn/go-cache"
+	"sigs.k8s.io/yaml"
 
-	configs "iot_engine/configs"
-	helpers "iot_engine/helpers"
+	"iot_engine/configs"
+	"iot_engine/helpers"
+	"iot_engine/pistons"
+	"iot_engine/resources"
 )
 
+// Workload is one operation a device can perform, written as a manifest:
+//
+//	apiVersion: modbus.iot.phz/v1          # which protocol
+//	kind: ReadInputRegister                # which operation
+//	metadata:
+//	  name: lasair-serial-number
+//	  labels: {app: lasair, action: serial-number}
+//	deviceSelector:                        # which devices it runs on
+//	  matchLabels: {model: lasair}
+//	inputs: ...                            # what the request may carry
+//	spec:                                  # rendered per request
+//	  start: {{ .Params.address }}
+//
+// Everything above "spec:" is static and is read once at startup. The spec
+// is a Go template that is parsed once and rendered for every request.
 type Workload struct {
-	WorkloadPath string // path of the schema's
-	SystemCache  *cache.Cache
-	loaded       bool
+	File           string
+	APIVersion     string
+	Kind           string
+	Protocol       string // "" for a device-less core Action
+	Metadata       resources.Metadata
+	DeviceSelector resources.Selector
+	Inputs         Inputs
+	Template       *template.Template
 }
 
-// Loads the system schema into cache
-// So that it can be used
-func (workload *Workload) Load() {
-	userWorkloadDefinitionFiles := packr.NewBox(workload.WorkloadPath)
-	// allWorkLoads := make(map[string]string)
-	for _, everyDefinitionFile := range userWorkloadDefinitionFiles.List() {
-		workloadDefinitionAsYamlString, _ := userWorkloadDefinitionFiles.FindString(everyDefinitionFile)
-		workload.SystemCache.Set(everyDefinitionFile, workloadDefinitionAsYamlString, cache.NoExpiration)
-	}
+// IsAction reports whether the workload is a list of steps instead of a
+// single driver call.
+func (w *Workload) IsAction() bool {
+	return strings.EqualFold(w.Kind, configs.ActionKind)
 }
 
-// Old func for ref
-// Deprecated
-func (workload *Workload) LoadMore() {
-	userWorkloadDefinitionFiles := packr.NewBox(workload.WorkloadPath)
-	allWorkLoads := make(map[string]string)
-	for _, everyDefinitionFile := range userWorkloadDefinitionFiles.List() {
-		workloadDefinitionAsYamlString, _ := userWorkloadDefinitionFiles.FindString(everyDefinitionFile)
-		workloadDefinitionAsJsonString, _ := yaml.YAMLToJSON([]byte(workloadDefinitionAsYamlString))
-		workloadDefinitionAsJson, _ := gabs.ParseJSON(workloadDefinitionAsJsonString)
-		resourceName := workloadDefinitionAsJson.Path("metadata.name").Data().(string)
-		workloadCacheKey := fmt.Sprintf("workload_%s", resourceName)
-		// Get schemaName
-		protocol := strings.ToLower(workloadDefinitionAsJson.Path("protocol").Data().(string))
-		version := workloadDefinitionAsJson.Path("apiVersion").Data().(string)
-		kind := workloadDefinitionAsJson.Path("Kind").Data().(string)
-		schemaName := fmt.Sprintf("%s_%s.%s.%s.%s", "schema", "iot.k8s.api", protocol, version, kind)
-		allWorkLoads[resourceName] = schemaName
-		workload.SystemCache.Set(workloadCacheKey, workloadDefinitionAsJsonString, cache.NoExpiration)
-	}
-	workload.SystemCache.Set(configs.ALL_WORKLOADS, allWorkLoads, cache.NoExpiration)
+type workloadHead struct {
+	APIVersion     string             `json:"apiVersion"`
+	Kind           string             `json:"kind"`
+	Metadata       resources.Metadata `json:"metadata"`
+	DeviceSelector resources.Selector `json:"deviceSelector"`
+	Inputs         struct {
+		Params map[string]map[string]interface{} `json:"params"`
+		Data   map[string]map[string]interface{} `json:"data"`
+	} `json:"inputs"`
 }
 
-// Which will validates all the user workloads against system schema
-func (workload *Workload) Validate() bool {
-	allWorkLoads, workloadsFound := workload.SystemCache.Get(configs.ALL_WORKLOADS)
-	if !workloadsFound {
-		fmt.Printf("Workloads not found")
-		return false
+var specLine = regexp.MustCompile(`(?m)^spec:`)
+
+// LoadWorkloads reads every workload under fsys. library holds the reusable
+// template blocks (spec/protocols) that workloads may include.
+func LoadWorkloads(fsys fs.FS, library *template.Template, schemas *Schemas) ([]*Workload, error) {
+	files, err := helpers.ReadFiles(fsys, ".yaml", ".yml")
+	if err != nil {
+		return nil, err
 	}
-	workloadError := false
-	for workloadName, schema := range allWorkLoads.(map[string]string) {
-		// Get workload definition
-		fmt.Println("► Validating workload", workloadName)
-		isError := false
-		var definitionError helpers.ValidationError
-		workloadDefinition, workloadDefinitionFound := workload.SystemCache.Get("workload_" + workloadName)
-		if !workloadDefinitionFound {
-			error := helpers.ValidationError{
-				Message: []string{
-					"Workload definition not found",
-				},
+	var workloads []*Workload
+	names := map[string]string{}
+	for _, file := range files {
+		workload, err := parseWorkload(file, library, schemas)
+		if err != nil {
+			return nil, fmt.Errorf("workload %s: %v", file.Name, err)
+		}
+		if other, duplicate := names[workload.Metadata.Name]; duplicate {
+			return nil, fmt.Errorf("workload %s: metadata.name %q is already used by %s", file.Name, workload.Metadata.Name, other)
+		}
+		names[workload.Metadata.Name] = file.Name
+		workloads = append(workloads, workload)
+	}
+	return workloads, nil
+}
+
+func parseWorkload(file helpers.File, library *template.Template, schemas *Schemas) (*Workload, error) {
+	location := specLine.FindStringIndex(file.Content)
+	if location == nil {
+		return nil, fmt.Errorf("no top-level \"spec:\" found")
+	}
+	headText := file.Content[:location[0]]
+	if strings.Contains(headText, "{{") {
+		return nil, fmt.Errorf("template expressions are only allowed from \"spec:\" down; apiVersion, kind, metadata, deviceSelector and inputs must be static")
+	}
+	var head workloadHead
+	if err := yaml.UnmarshalStrict([]byte(headText), &head); err != nil {
+		return nil, fmt.Errorf("%v (allowed above \"spec:\": apiVersion, kind, metadata, deviceSelector, inputs)", err)
+	}
+	if head.Metadata.Name == "" {
+		return nil, fmt.Errorf("metadata.name is required")
+	}
+	if head.Kind == "" {
+		return nil, fmt.Errorf("kind is required")
+	}
+	protocol, err := resources.ProtocolOf(head.APIVersion)
+	if err != nil {
+		return nil, err
+	}
+
+	workload := &Workload{
+		File:           file.Name,
+		APIVersion:     head.APIVersion,
+		Kind:           head.Kind,
+		Protocol:       protocol,
+		Metadata:       head.Metadata,
+		DeviceSelector: head.DeviceSelector,
+	}
+	if protocol == "" {
+		if !workload.IsAction() {
+			return nil, fmt.Errorf("apiVersion %s only has the device-less kind %s; a %s needs a protocol, as in \"modbus.%s\"",
+				configs.CoreAPIVersion, configs.ActionKind, head.Kind, configs.CoreAPIVersion)
+		}
+		if len(head.DeviceSelector.MatchLabels) > 0 {
+			return nil, fmt.Errorf("a %s %s talks to no device, so it cannot have a deviceSelector", configs.CoreAPIVersion, configs.ActionKind)
+		}
+	} else {
+		driver, found := pistons.Lookup(protocol)
+		if !found {
+			return nil, fmt.Errorf("no driver for protocol %q (available: %s)", protocol, strings.Join(pistons.Protocols(), ", "))
+		}
+		if !workload.IsAction() {
+			if !pistons.Supports(driver, head.Kind) {
+				return nil, fmt.Errorf("protocol %q has no kind %q (available: %s, %s)",
+					protocol, head.Kind, strings.Join(driver.Kinds(), ", "), configs.ActionKind)
 			}
-			fmt.Printf("Workload definition not found")
-			isError = true
-			definitionError = error
-		}
-		workloadDefinition = fmt.Sprintf("%s", workloadDefinition)
-		// Get schema definition
-		schemaDefinition, schemaDefinitionFound := workload.SystemCache.Get(schema)
-		if !schemaDefinitionFound {
-			error := helpers.ValidationError{
-				Message: []string{
-					"Schema definition not found",
-				},
+			if !schemas.Has(head.APIVersion, head.Kind) {
+				return nil, fmt.Errorf("no schema is registered for apiVersion %q kind %q", head.APIVersion, head.Kind)
 			}
-			fmt.Printf("Schema definition not found")
-			isError = true
-			definitionError = error
-		}
-		// Validate workload definition and schemadefinition
-		isError, definitionError = helpers.Validate(schemaDefinition.(string), workloadDefinition.(string))
-		if !workloadError {
-			workloadError = isError
-		}
-		if isError {
-			for _, desc := range definitionError.Errors {
-				fmt.Println("╠ •", desc.Field(), " - ", desc.Description())
-			}
-		} else {
-			fmt.Println("╠ • No Errors Found")
 		}
 	}
-	return workloadError
-}
 
-func (workload *Workload) GetWorkloadDefinition(workloadName string) (string, bool) {
-	workloadDefinition, workloadDefinitionFound := workload.SystemCache.Get(workloadName)
-	workloadDefinition = fmt.Sprintf("%s", workloadDefinition)
-	return workloadDefinition.(string), workloadDefinitionFound
+	if workload.Inputs.Params, err = NewInputSet("inputs.params", head.Inputs.Params); err != nil {
+		return nil, err
+	}
+	if workload.Inputs.Data, err = NewInputSet("inputs.data", head.Inputs.Data); err != nil {
+		return nil, err
+	}
+
+	// Parse once; each request renders a clone.
+	scoped, err := library.Clone()
+	if err != nil {
+		return nil, err
+	}
+	if workload.Template, err = scoped.New(file.Name).Parse(file.Content); err != nil {
+		return nil, err
+	}
+	return workload, nil
 }

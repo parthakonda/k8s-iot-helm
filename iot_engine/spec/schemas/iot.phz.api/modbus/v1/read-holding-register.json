@@ -1,193 +1,73 @@
 {
-    "$schema": "http://json-schema.org/draft-07/schema",
-    "$id": "iot.k8s.api.modbus.v1.ReadHoldingRegister",
-    "type": "object",
-    "title": "The root schema",
-    "description": "The root schema comprises the entire JSON document.",
-    "default": {},
-    "examples": [
-        {
-            "apiVersion": "v1",
-            "protocol": "Telnet",
-            "Kind": "Read",
-            "metadata": {
-                "name": "telnet property"
-            },
-            "spec": {
-                "name": "name of the property",
-                "command": {
-                    "value": "I1 {{ .Values.params }}",
-                    "successStatus": "",
-                    "errorStatus": ""
-                },
-                "params": "0"
-            }
-        }
-    ],
-    "required": [
-        "apiVersion",
-        "protocol",
-        "Kind",
-        "metadata",
-        "spec"
-    ],
-    "properties": {
-        "apiVersion": {
-            "$id": "#/properties/apiVersion",
-            "type": "string",
-            "title": "The apiVersion schema",
-            "description": "An explanation about the purpose of this instance.",
-            "default": "",
-            "examples": [
-                "v1"
-            ]
-        },
-        "protocol": {
-            "$id": "#/properties/protocol",
-            "type": "string",
-            "title": "The protocol schema",
-            "description": "An explanation about the purpose of this instance.",
-            "default": "",
-            "examples": [
-                "Telnet"
-            ]
-        },
-        "Kind": {
-            "$id": "#/properties/Kind",
-            "type": "string",
-            "title": "The Kind schema",
-            "description": "An explanation about the purpose of this instance.",
-            "default": "",
-            "examples": [
-                "Read"
-            ]
-        },
-        "metadata": {
-            "$id": "#/properties/metadata",
-            "type": "object",
-            "title": "The metadata schema",
-            "description": "An explanation about the purpose of this instance.",
-            "default": {},
-            "examples": [
-                {
-                    "name": "telnet property"
-                }
-            ],
-            "required": [
-                "name"
-            ],
-            "properties": {
-                "name": {
-                    "$id": "#/properties/metadata/properties/name",
-                    "type": "string",
-                    "title": "The name schema",
-                    "description": "An explanation about the purpose of this instance.",
-                    "default": "",
-                    "examples": [
-                        "telnet property"
-                    ]
-                }
-            },
-            "additionalProperties": true
-        },
-        "spec": {
-            "$id": "#/properties/spec",
-            "type": "object",
-            "title": "The spec schema",
-            "description": "An explanation about the purpose of this instance.",
-            "default": {},
-            "examples": [
-                {
-                    "name": "name of the property",
-                    "command": {
-                        "value": "I1 {{ .Values.params }}",
-                        "successStatus": "",
-                        "errorStatus": ""
-                    },
-                    "params": "0"
-                }
-            ],
-            "required": [
-                "name",
-                "command",
-                "params"
-            ],
-            "properties": {
-                "name": {
-                    "$id": "#/properties/spec/properties/name",
-                    "type": "string",
-                    "title": "The name schema",
-                    "description": "An explanation about the purpose of this instance.",
-                    "default": "",
-                    "examples": [
-                        "name of the property"
-                    ]
-                },
-                "command": {
-                    "$id": "#/properties/spec/properties/command",
-                    "type": "object",
-                    "title": "The command schema",
-                    "description": "An explanation about the purpose of this instance.",
-                    "default": {},
-                    "examples": [
-                        {
-                            "value": "I1 {{ .Values.params }}",
-                            "successStatus": "",
-                            "errorStatus": ""
-                        }
-                    ],
-                    "required": [
-                        "value",
-                        "successStatus",
-                        "errorStatus"
-                    ],
-                    "properties": {
-                        "value": {
-                            "$id": "#/properties/spec/properties/command/properties/value",
-                            "type": "string",
-                            "title": "The value schema",
-                            "description": "An explanation about the purpose of this instance.",
-                            "default": "",
-                            "examples": [
-                                "I1 {{ .Values.params }}"
-                            ]
-                        },
-                        "successStatus": {
-                            "$id": "#/properties/spec/properties/command/properties/successStatus",
-                            "type": "string",
-                            "title": "The successStatus schema",
-                            "description": "An explanation about the purpose of this instance.",
-                            "default": "",
-                            "examples": [
-                                ""
-                            ]
-                        },
-                        "errorStatus": {
-                            "$id": "#/properties/spec/properties/command/properties/errorStatus",
-                            "type": "string",
-                            "title": "The errorStatus schema",
-                            "description": "An explanation about the purpose of this instance.",
-                            "default": "",
-                            "examples": [
-                                ""
-                            ]
-                        }
-                    },
-                    "additionalProperties": true
-                },
-                "params": {
-                    "$id": "#/properties/spec/properties/params",
-                    "type": "string",
-                    "title": "The params schema",
-                    "description": "An explanation about the purpose of this instance.",
-                    "default": "",
-                    "examples": [
-                        "0"
-                    ]
-                }
-            },
-            "additionalProperties": true
-        }
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReadHoldingRegister",
+  "description": "Reads holding registers.",
+  "x-iot-group-version-kind": {
+    "group": "modbus.iot.phz",
+    "version": "v1",
+    "kind": "ReadHoldingRegister"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "modbus.iot.phz/v1"
     },
-    "additionalProperties": true
+    "kind": {
+      "type": "string"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "quantity"
+      ],
+      "properties": {
+        "start": {
+          "description": "Address of the first item, counted from 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "quantity": {
+          "description": "Number of registers to read.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 125
+        },
+        "type": {
+          "description": "How to decode the registers. string: text. raw: list of 16-bit numbers. number: all registers (up to 4) as one unsigned number. The sized types give one value, or a list when quantity covers several.",
+          "enum": [
+            "string",
+            "raw",
+            "number",
+            "uint16",
+            "int16",
+            "uint32",
+            "int32",
+            "float32",
+            "uint64",
+            "int64",
+            "float64"
+          ],
+          "default": "string"
+        },
+        "byteOrder": {
+          "description": "Byte order of multi-register values: ABCD big endian, CDAB word swap, BADC byte swap, DCBA little endian.",
+          "enum": [
+            "ABCD",
+            "CDAB",
+            "BADC",
+            "DCBA"
+          ],
+          "default": "ABCD"
+        }
+      }
+    }
+  }
 }

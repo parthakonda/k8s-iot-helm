@@ -1,13 +1,11 @@
 apiVersion: v1
-protocol: configuration
-Kind: ConfigMap
+kind: ConfigMap
 metadata:
   name: databaseprod
 data:
-  host: localhost
-  port: 5432
-  username: sample
-  password: sample
-  name: sample
+  host: {{ env "DBHost" | default "localhost" | quote }}
+  port: {{ env "DBPort" | default "5432" }}
+  username: {{ env "DBUser" | default "sample" | quote }}
+  name: {{ env "DBName" | default "sample" | quote }}
   nested:
     sample: configmap dynamic data

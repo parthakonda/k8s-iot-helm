@@ -1,11 +1,13 @@
----
-apiVersion: v1
-protocol: Database
-Kind: ReadAPI
+apiVersion: database.iot.phz/v1
+kind: ReadAPI
 metadata:
   name: device-action
+  labels:
+    app: api
+    resource: device-action
+deviceSelector:
+  matchLabels:
+    role: database
 spec:
-  name: device-action
   table: device-action
-  seachable: true
   orderBy: id

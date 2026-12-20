@@ -2,45 +2,29 @@ package loaders
 
 import (
 	"fmt"
-	"github.com/Jeffail/gabs/v2"
-	"github.com/gobuffalo/packr"
+	"io/fs"
+
 	"sigs.k8s.io/yaml"
+
+	"iot_engine/helpers"
 )
 
-// LoadConfigMaps - Loads the configMaps
-func LoadValues(path string) interface{} {
-	configMapsDefinitions := packr.NewBox(path)
-	payload := make(map[string]interface{})
-	for _, item := range configMapsDefinitions.List() {
-		configMapDefinition, _ := configMapsDefinitions.FindString(item)
-		// TODO: Compile the template for taking values from env or values.yaml
-		// Parse the template into json container
-		configMapDefinitionAsJsonString, jsonErr := yaml.YAMLToJSON([]byte(configMapDefinition))
-		if jsonErr != nil {
-			fmt.Println(jsonErr)
+// LoadValues merges every values file under fsys into one map, available to
+// templates as .Values. Later files win over earlier ones.
+func LoadValues(fsys fs.FS) (map[string]interface{}, error) {
+	files, err := helpers.ReadFiles(fsys, ".yaml", ".yml")
+	if err != nil {
+		return nil, err
+	}
+	values := map[string]interface{}{}
+	for _, file := range files {
+		var document map[string]interface{}
+		if err := yaml.UnmarshalStrict([]byte(file.Content), &document); err != nil {
+			return nil, fmt.Errorf("values %s: %v", file.Name, err)
 		}
-		// fmt.Printf("%s", workloadDefinitionAsJsonString)
-		configMapJson, configMapJsonErr := gabs.ParseJSON(configMapDefinitionAsJsonString)
-		if configMapJsonErr != nil {
-			panic(configMapJsonErr)
-		}
-		input := configMapJson.Data().(map[string]interface{})
-		for k, v := range input {
-			payload[k] = v
+		for key, value := range document {
+			values[key] = value
 		}
 	}
-
-	// Temporary: TODO: Cleanup once documented
-	//sampleTemplateDefinition := "Hi {{ .ConfigMap.databaseprod.nested.sample }}. Welcome {{ .ConfigMap.lasair.host }}"
-	//sampleTemplate, err := template.New("sampleTemplate").Option("missingkey=error").Parse(sampleTemplateDefinition)
-	//if err != nil {
-	//	panic(err)
-	//}
-	//var templateBuffer bytes.Buffer
-	//executionErr := sampleTemplate.Execute(&templateBuffer, &binder)
-	//if executionErr != nil {
-	//	fmt.Println(executionErr)
-	//}
-	//fmt.Println(templateBuffer.String())
-	return payload
+	return values, nil
 }

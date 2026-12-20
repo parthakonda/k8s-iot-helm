@@ -1,80 +1,150 @@
 package resolvers
 
 import (
-	"github.com/patrickmn/go-cache"
-	// "github.com/gin-gonic/gin"
-	"database/sql"
 	"fmt"
-	"github.com/Jeffail/gabs/v2"
-	"github.com/gobuffalo/packr"
+	"io/fs"
+	"regexp"
+	"sort"
+	"strings"
 
-	protocols "iot_engine/pistons"
+	"github.com/xeipuuv/gojsonschema"
+	"sigs.k8s.io/yaml"
+
+	"iot_engine/helpers"
+	"iot_engine/resources"
 )
 
-type MultiplexerPayload struct {
-	Path string // Url
-	Method string // Request Method
-	WorkloadName string // Name of the workload (metadata.name)
-	Schema string // OpenAPI requestBody format from the user
-	WorkLoadDefinition string // Workload definitino from the user specified yaml
+// Service is one HTTP route and the workload it exposes. Services are
+// written as an OpenAPI document; each operation points at its workload with
+// a label selector, the way a Kubernetes Service points at Pods:
+//
+//	"spec": {"selector": {"matchLabels": {"app": "lasair", "action": "sample-data"}}}
+type Service struct {
+	File       string
+	Method     string // upper case
+	Path       string // as in the OpenAPI document: /devices/{device}/info
+	RoutePath  string // the same path in router syntax: /devices/:device/info
+	Selector   resources.Selector
+	Workload   *Workload
+	BodySchema *gojsonschema.Schema // from the operation's requestBody, may be nil
 }
 
-type MultiplexerAgent struct {
-	SystemCache *cache.Cache // Central cache instance
-	Database *sql.DB // Db Connection Object
-	TelnetAgent *protocols.TelnetAgent // Telnet all device connections
-	ModbusAgent *protocols.ModbusAgent // modbus agent (TODO: need to replace with actual type)
-}
+var (
+	httpMethods   = []string{"get", "post", "put", "patch", "delete"}
+	pathParameter = regexp.MustCompile(`\{([^{}/]+)\}`)
+)
 
-type DynamicUserServicesResolver struct {
-	ServiceJsonFile string // location of the services.json (where all the openapi configured)
-	ResolvedService []MultiplexerPayload
-	Agent MultiplexerAgent
-}
-
-// This should resolve the following
-// Path - path from openapi
-// Method - request method for every path
-// WorkloadName - name of the workload target (metadata.name)
-// Schema - JsonSchema of the given url
-// @path - service/openapi spec location
-func (payload *DynamicUserServicesResolver) Resolve(path string) {
-	// Read user provided services / openapi spec all files inside the path
-	userProvidedOpenAPISpecFiles := packr.NewBox(path)
-	for _, everyOpenApiSpecFile := range userProvidedOpenAPISpecFiles.List() {
-		openApiSpecContentAsString, _ := userProvidedOpenAPISpecFiles.FindString(everyOpenApiSpecFile)
-		openApiSpecContentAsJson, _ := gabs.ParseJSON([]byte(openApiSpecContentAsString))
-		for url, _ := range openApiSpecContentAsJson.Path("paths").ChildrenMap() {
-			urlPath := fmt.Sprintf("paths.%s", url)
-			for method, _ := range openApiSpecContentAsJson.Path(urlPath).ChildrenMap() {
-				multiplexerPayload := MultiplexerPayload{}
-				multiplexerPayload.Path = url
-				multiplexerPayload.Method = method
-				matchLabel := fmt.Sprintf("%s.%s.spec.matchLabel", urlPath, method)
-				multiplexerPayload.WorkloadName = openApiSpecContentAsJson.Path(matchLabel).Data().(string)
-				requestBodySchemaPath := openApiSpecContentAsJson.Path(urlPath + "." + method).Search("requestBody", "content", "application/json", "schema", "$ref")
-				if requestBodySchemaPath != nil {
-					requestBodySchema, _ := openApiSpecContentAsJson.JSONPointer(requestBodySchemaPath.Data().(string)[1:])
-					multiplexerPayload.Schema = fmt.Sprintf("%s", requestBodySchema)
+// LoadServices reads every OpenAPI document under fsys and binds each
+// operation to exactly one workload.
+func LoadServices(fsys fs.FS, workloads []*Workload) ([]*Service, error) {
+	files, err := helpers.ReadFiles(fsys, ".json", ".yaml", ".yml")
+	if err != nil {
+		return nil, err
+	}
+	var services []*Service
+	routes := map[string]string{}
+	for _, file := range files {
+		var document map[string]interface{}
+		if err := yaml.Unmarshal([]byte(file.Content), &document); err != nil {
+			return nil, fmt.Errorf("services %s: %v", file.Name, err)
+		}
+		paths, _ := document["paths"].(map[string]interface{})
+		for path, item := range paths {
+			operations, _ := item.(map[string]interface{})
+			for _, method := range httpMethods {
+				operation, found := operations[method].(map[string]interface{})
+				if !found {
+					continue
 				}
-				payload.ResolvedService = append(payload.ResolvedService, multiplexerPayload)
+				where := fmt.Sprintf("services %s: %s %s", file.Name, strings.ToUpper(method), path)
+				service, err := parseService(document, operation, workloads)
+				if err != nil {
+					return nil, fmt.Errorf("%s: %v", where, err)
+				}
+				service.File = file.Name
+				service.Method = strings.ToUpper(method)
+				service.Path = path
+				service.RoutePath = pathParameter.ReplaceAllString(path, ":$1")
+				route := service.Method + " " + service.RoutePath
+				if other, duplicate := routes[route]; duplicate {
+					return nil, fmt.Errorf("%s: this route is already defined in %s", where, other)
+				}
+				routes[route] = file.Name
+				services = append(services, service)
 			}
 		}
 	}
+	sort.Slice(services, func(i, j int) bool {
+		if services[i].Path != services[j].Path {
+			return services[i].Path < services[j].Path
+		}
+		return services[i].Method < services[j].Method
+	})
+	return services, nil
 }
 
-func (payload *DynamicUserServicesResolver) SetSystemCache(systemCache *cache.Cache) {
-	payload.Agent.SystemCache = systemCache
+func parseService(document, operation map[string]interface{}, workloads []*Workload) (*Service, error) {
+	spec, _ := operation["spec"].(map[string]interface{})
+	if _, legacy := spec["matchLabel"]; legacy {
+		return nil, fmt.Errorf("spec.matchLabel (a file path) is no longer supported; use spec.selector.matchLabels with the workload's labels")
+	}
+	selectorBlock, _ := spec["selector"].(map[string]interface{})
+	labels, _ := selectorBlock["matchLabels"].(map[string]interface{})
+	if len(labels) == 0 {
+		return nil, fmt.Errorf("spec.selector.matchLabels is required and must name at least one label")
+	}
+	service := &Service{Selector: resources.Selector{MatchLabels: map[string]string{}}}
+	for key, value := range labels {
+		text, isString := value.(string)
+		if !isString {
+			return nil, fmt.Errorf("spec.selector.matchLabels.%s must be a string", key)
+		}
+		service.Selector.MatchLabels[key] = text
+	}
+
+	var matches []*Workload
+	for _, workload := range workloads {
+		if service.Selector.Matches(workload.Metadata.Labels) {
+			matches = append(matches, workload)
+		}
+	}
+	switch len(matches) {
+	case 0:
+		return nil, fmt.Errorf("no workload has the labels %s", service.Selector)
+	case 1:
+		service.Workload = matches[0]
+	default:
+		names := make([]string, 0, len(matches))
+		for _, workload := range matches {
+			names = append(names, workload.Metadata.Name)
+		}
+		return nil, fmt.Errorf("the labels %s match %d workloads (%s); a route needs exactly one", service.Selector, len(matches), strings.Join(names, ", "))
+	}
+
+	schema, err := bodySchema(document, operation)
+	if err != nil {
+		return nil, err
+	}
+	service.BodySchema = schema
+	return service, nil
 }
 
-func (payload *DynamicUserServicesResolver) SetDatabase(database *sql.DB) {
-	payload.Agent.Database = database
-}
-
-func (payload *DynamicUserServicesResolver) SetTelnetAgent(telnetAgent *protocols.TelnetAgent) {
-	payload.Agent.TelnetAgent = telnetAgent
-}
-
-func (payload *DynamicUserServicesResolver) SetModbusAgent(modbusAgent *protocols.ModbusAgent) {
-	payload.Agent.ModbusAgent = modbusAgent
+// bodySchema compiles the JSON schema of the operation's request body, if
+// it declares one. "$ref"s into the same document are resolved.
+func bodySchema(document, operation map[string]interface{}) (*gojsonschema.Schema, error) {
+	body, _ := operation["requestBody"].(map[string]interface{})
+	content, _ := body["content"].(map[string]interface{})
+	media, _ := content["application/json"].(map[string]interface{})
+	schema, found := media["schema"].(map[string]interface{})
+	if !found {
+		return nil, nil
+	}
+	compiled, err := helpers.CompileSchema(map[string]interface{}{
+		"allOf":      []interface{}{schema},
+		"components": document["components"],
+	})
+	if err != nil {
+		return nil, fmt.Errorf("requestBody schema: %v", err)
+	}
+	return compiled, nil
 }

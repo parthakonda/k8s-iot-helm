@@ -1,43 +1,48 @@
-apiVersion: v1
-protocol: Modbus
-Kind: ModbusAction
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: lasair-start-sample
+  labels:
+    app: lasair
+    action: start-sample
+deviceSelector:
+  matchLabels:
+    model: lasair
+inputs:
+  data:
+    sampleperiod: {type: string, pattern: '^\d+:[0-5]\d:[0-5]\d$', required: true}   # HH:MM:SS
+    holdtime:     {type: string, pattern: '^\d+:[0-5]\d:[0-5]\d$', required: true}
+    delaytime:    {type: string, pattern: '^\d+:[0-5]\d:[0-5]\d$', required: true}
+    repeatcount:  {type: integer, minimum: 0, maximum: 65535, required: true}
+    volume:       {type: number, exclusiveMinimum: 0}
+    volumeunits:  {enum: [L, CF, CM]}
 spec:
-  steps:
-    {{- if and (Read .Data "holdtime") (Read .Data "sampleperiod") (Read .Data "delaytime") }}
-    {{- $volume := (timeToInt (Read .Data "sampleperiod")) }}
-    {{- $volumeMode := 0 }}
-    {{- if not (and (empty (Read .Data "volume")) (empty (Read .Data "volumeunits"))) }}      
-        {{- if eq (Read .Data "volumeunits") "L" }}
-        {{- $volume = addf (mulf 100.0 0.0353147 (Read .Data "volume")) 0.5 }}
-        {{- end }}
-        
-        {{- if eq (Read .Data "volumeunits") "CF" }}
-        {{- $volume = mul 100 (Read .Data "volume") }}
-        {{- end }}
-        
-        {{- if eq (Read .Data "volumeunits") "CM" }}
-        {{- $volume = addf (mulf 100.0 35.3147 (Read .Data "volume")) 0.5 }}
-        {{- end }}
-        
-        {{- $volumeMode = 1 }}
+  {{- /* Sample by time unless a volume is given; then convert it to 1/100 cubic feet. */}}
+  {{- $volume := timeToInt .Data.sampleperiod }}
+  {{- $volumeMode := 0 }}
+  {{- if not (and (empty (Read .Data "volume")) (empty (Read .Data "volumeunits"))) }}
+    {{- if eq (Read .Data "volumeunits") "L" }}
+      {{- $volume = addf (mulf 100.0 0.0353147 (Read .Data "volume")) 0.5 }}
     {{- end }}
+    {{- if eq (Read .Data "volumeunits") "CF" }}
+      {{- $volume = mul 100 (Read .Data "volume") }}
+    {{- end }}
+    {{- if eq (Read .Data "volumeunits") "CM" }}
+      {{- $volume = addf (mulf 100.0 35.3147 (Read .Data "volume")) 0.5 }}
+    {{- end }}
+    {{- $volumeMode = 1 }}
+  {{- end }}
+  steps:
     - name: Set VolumeMode
-      spec:
-        {{- (include "WriteCoil" (dict "start" 8 "data" $volumeMode)) | indent 8 }}
+      {{- include "WriteCoil" (dict "start" 8 "data" $volumeMode) | nindent 6 }}
     - name: Set SampleOrInternalVolume
-      spec:
-        {{- (include "WriteRegister" (dict "start" 2 "data" $volume)) | indent 8 }}
+      {{- include "WriteRegister" (dict "start" 2 "data" $volume) | nindent 6 }}
     - name: Set DelayTime
-      spec:
-        {{- (include "WriteRegister" (dict "start" 3 "data" (timeToInt (Read .Data "delaytime"))) | indent 8 )}}
+      {{- include "WriteRegister" (dict "start" 3 "data" (timeToInt .Data.delaytime)) | nindent 6 }}
     - name: Set RepeatCount
-      spec:
-        {{- (include "WriteRegister" (dict "start" 4 "data" (Read .Data "repeatcount")) | indent 8 )}}
+      {{- include "WriteRegister" (dict "start" 4 "data" .Data.repeatcount) | nindent 6 }}
     - name: Set HoldOrTareTime
-      spec:
-        {{- (include "WriteRegister" (dict "start" 5 "data" (timeToInt (Read .Data "holdtime"))) | indent 8 )}}
+      {{- include "WriteRegister" (dict "start" 5 "data" (timeToInt .Data.holdtime)) | nindent 6 }}
     - name: Set DataCollection
-      spec:
-        {{- (include "WriteCoil" (dict "start" 0 "data" 1) | indent 8 )}}
-      {{- end }}
-  Return: Sample Started
+      {{- include "WriteCoil" (dict "start" 0 "data" 1) | nindent 6 }}
+  return: Sample Started

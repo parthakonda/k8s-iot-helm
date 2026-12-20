@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: lasair-01
+  labels:
+    model: lasair
+spec:
+  protocol: modbus
+  address: "{{ .ConfigMap.lasair.host }}:{{ .ConfigMap.lasair.port }}"
+  options:
+    slaveId: 238   # 0xEE
+    timeout: 5s

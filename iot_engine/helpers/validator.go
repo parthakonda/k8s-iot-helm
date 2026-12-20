@@ -2,37 +2,56 @@ package helpers
 
 import (
 	"fmt"
+	"strings"
+
 	"github.com/xeipuuv/gojsonschema"
 )
 
-// ValidationError - exported for better
+// ValidationError lists everything that is wrong with one document.
 type ValidationError struct {
-	Message []string
-	Errors  []gojsonschema.ResultError
+	Subject string
+	Details []string
 }
 
-// Validate - validates the payload against schema
-func Validate(schema string, payload string) (bool, ValidationError) {
-	schemaLoader := gojsonschema.NewStringLoader(schema)
-	documentLoader := gojsonschema.NewStringLoader(payload)
-	isError := false
-	result, err := gojsonschema.Validate(schemaLoader, documentLoader)
-	if err != nil {
-		isError = true
-		error := ValidationError{
-			Message: []string{err.Error()},
-		}
-		fmt.Println("parse err", err.Error())
-		return isError, error // exit on failed parsing
-	}
+func (e *ValidationError) Error() string {
+	return fmt.Sprintf("%s: %s", e.Subject, strings.Join(e.Details, "; "))
+}
 
+// CompileSchema compiles a JSON schema held as a Go value.
+func CompileSchema(schema interface{}) (*gojsonschema.Schema, error) {
+	return gojsonschema.NewSchema(gojsonschema.NewGoLoader(schema))
+}
+
+// Validate checks a document against a compiled schema and returns one line
+// per problem, or nil when the document is valid.
+func Validate(schema *gojsonschema.Schema, document interface{}) []string {
+	return ValidateAt("", schema, document)
+}
+
+// ValidateAt is Validate with every line prefixed by where the document
+// sits: "data.volume: Must be greater than 0", "data: volume is required".
+func ValidateAt(where string, schema *gojsonschema.Schema, document interface{}) []string {
+	result, err := schema.Validate(gojsonschema.NewGoLoader(document))
+	if err != nil {
+		return []string{err.Error()}
+	}
 	if result.Valid() {
-		error := ValidationError{}
-		return false, error // exit on successful validation with NO errors
+		return nil
 	}
-	isError = true
-	error := ValidationError{
-		Errors: result.Errors(),
+	details := make([]string, 0, len(result.Errors()))
+	for _, problem := range result.Errors() {
+		field := problem.Field()
+		switch {
+		case field == "(root)":
+			field = where
+		case where != "":
+			field = where + "." + field
+		}
+		if field == "" {
+			details = append(details, problem.Description())
+			continue
+		}
+		details = append(details, fmt.Sprintf("%s: %s", field, problem.Description()))
 	}
-	return isError, error // exit on failed
+	return details
 }

@@ -1,10 +1,13 @@
----
-apiVersion: v1
-protocol: Telnet
-Kind: Read
+apiVersion: telnet.iot.phz/v1
+kind: Read
 metadata:
-  name: sample
+  name: balance-sample
+  labels:
+    app: balance
+    action: sample
+deviceSelector:
+  matchLabels:
+    model: balance
 spec:
-  name: sample
   command:
     value: "SI"

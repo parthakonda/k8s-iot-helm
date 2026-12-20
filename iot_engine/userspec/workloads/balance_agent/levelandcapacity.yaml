@@ -1,9 +1,13 @@
-apiVersion: v1
-protocol: Telnet
-Kind: Read
+apiVersion: telnet.iot.phz/v1
+kind: Read
 metadata:
-  name: level-and-capacity
+  name: balance-level-and-capacity
+  labels:
+    app: balance
+    action: level-and-capacity
+deviceSelector:
+  matchLabels:
+    model: balance
 spec:
-  name: level-and-capacity
   command:
-    value: I2
+    value: "I2"

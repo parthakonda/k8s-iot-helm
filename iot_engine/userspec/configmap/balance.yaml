@@ -1,0 +1,8 @@
+# Where the balance lives.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: balance
+data:
+  host: {{ env "TelnetIp" | default "127.0.0.1" | quote }}
+  port: {{ env "TelnetPort" | default "8014" }}

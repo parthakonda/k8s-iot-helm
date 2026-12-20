@@ -1,48 +1,49 @@
-{{ define "ReadHoldingRegister" }}
-apiVersion: v1
-protocol: Modbus
-Kind: ReadHoldingRegister
+{{- /*
+  Reusable Modbus steps. Each block renders one step (kind + spec).
+
+  As a step of an Action:
+      - name: Start collecting
+        {{- include "WriteCoil" (dict "start" 0 "data" 1) | nindent 8 }}
+
+  Or run it on the device while rendering, and use the answer:
+      serial: {{ render "ReadInputRegister" (dict "start" 204 "quantity" 7) | toJson }}
+*/ -}}
+
+{{- define "ReadCoil" -}}
+kind: ReadCoil
 spec:
-  name: lasair-read-holding-registers
   start: {{ .start }}
-  quantity: {{ .quantity }}
+  quantity: {{ Read . "quantity" 1 }}
+{{- end -}}
+
+{{- define "ReadInputRegister" -}}
+kind: ReadInputRegister
+spec:
+  start: {{ .start }}
+  quantity: {{ Read . "quantity" 1 }}
   type: {{ Read . "type" "string" }}
-{{ end }}
+  byteOrder: {{ Read . "byteOrder" "ABCD" }}
+{{- end -}}
 
-{{ define "ReadCoil" }}
-apiVersion: v1
-protocol: Modbus
-Kind: ReadCoil
-spec:
-  name: lasair-read-coils
-  start: {{ .start }}
-  quantity: {{ .quantity }}
-{{ end }}
-
-{{ define "ReadInputRegister" }}
-apiVersion: v1
-protocol: Modbus
-Kind: ReadInputRegister
+{{- define "ReadHoldingRegister" -}}
+kind: ReadHoldingRegister
 spec:
   start: {{ .start }}
-  quantity: {{ .quantity }}
+  quantity: {{ Read . "quantity" 1 }}
   type: {{ Read . "type" "string" }}
-{{ end }}
+  byteOrder: {{ Read . "byteOrder" "ABCD" }}
+{{- end -}}
 
-{{ define "WriteCoil" }}
-apiVersion: v1
-protocol: Modbus
-Kind: WriteCoil
+{{- define "WriteCoil" -}}
+kind: WriteCoil
 spec:
   start: {{ .start }}
   data: {{ .data }}
-{{ end }}
+{{- end -}}
 
-{{ define "WriteRegister" }}
-apiVersion: v1
-protocol: Modbus
-Kind: WriteRegister
+{{- define "WriteRegister" -}}
+kind: WriteRegister
 spec:
   start: {{ .start }}
   data: {{ .data }}
-{{ end }}
+{{- end -}}

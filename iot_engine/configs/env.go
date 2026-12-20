@@ -1,38 +1,25 @@
 package configs
 
-import (
-	helpers "iot_engine/helpers"
+import "os"
 
-	"github.com/caarlos0/env"
-)
-
-var log = helpers.Logger("CONFIG")
-
+// Env holds the process-level settings. Device addresses are not here any
+// more: they live in Device manifests (userspec/devices).
 type Env struct {
-	// Application host and port details
-	AppHostIP   string `env:"AppHost"`
-	AppHostPort string `env:"AppPort"`
-	// Modbus host and port details
-	ModbusIP   string `env:"ModbusIp"`
-	ModbusPort string `env:"ModbusPort"`
-	// Telnet host and port details
-	TelnetIP   string `env:"TelnetIp"`
-	TelnetPort string `env:"TelnetPort"`
-	// Database host and credentials
-	DBHost     string `env:"DBHost"`
-	DBName     string `env:"DBName"`
-	DBUser     string `env:"DBUser"`
-	DBPassword string `env:"DBPassword"`
-	DBPort     string `env:"DBPort"`
+	AppHostIP   string
+	AppHostPort string
 }
 
-func Configuration() Env {
-	environment := Env{}
-	if err := env.Parse(&environment); err != nil {
-		log.Fatal("Error: %v", err)
+func getenv(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
 	}
-	log.Info("Configuration Loaded")
-	return environment
+	return fallback
 }
 
-var Config = Configuration()
+// Configuration reads the settings from the environment.
+func Configuration() Env {
+	return Env{
+		AppHostIP:   getenv("AppHost", "0.0.0.0"),
+		AppHostPort: getenv("AppPort", "8790"),
+	}
+}

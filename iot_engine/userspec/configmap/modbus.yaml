@@ -1,8 +1,9 @@
+# Where the Lasair particle counter lives. The environment variables win
+# when they are set; the values after "default" are used otherwise.
 apiVersion: v1
-protocol: configuration
-Kind: ConfigMap
+kind: ConfigMap
 metadata:
   name: lasair
 data:
-  host: 192.168.2.0
-  port: 1504
+  host: {{ env "ModbusIp" | default "192.168.2.0" | quote }}
+  port: {{ env "ModbusPort" | default "1504" }}

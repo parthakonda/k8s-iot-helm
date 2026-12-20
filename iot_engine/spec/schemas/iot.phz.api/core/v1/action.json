@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Action",
+  "description": "A list of steps run in order on one device, then a return value. Usable under any protocol's apiVersion; under iot.phz/v1 it talks to no device and may only return.",
+  "x-iot-group-version-kind": {
+    "group": "iot.phz",
+    "version": "v1",
+    "kind": "Action"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "spec"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "iot.phz/v1"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "spec"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "spec": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "return": {
+          "description": "What the workload answers with. Any YAML value."
+        }
+      }
+    }
+  }
+}

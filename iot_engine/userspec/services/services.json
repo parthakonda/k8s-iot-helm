@@ -9,12 +9,19 @@
   "paths": {
     "/api/v1/balance/level-and-version": {
       "get": {
-        "tags": ["heartbeat"],
+        "tags": [
+          "heartbeat"
+        ],
         "summary": "blank",
         "operationId": "balance-telnet-level-and-version",
         "description": "balance-telnet-level-and-version\n",
         "spec": {
-          "matchLabel": "balance_agent/levelandversion.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "balance",
+              "action": "level-and-version"
+            }
+          }
         },
         "responses": {
           "200": {
@@ -41,12 +48,19 @@
     },
     "/api/v1/balance/cancel": {
       "get": {
-        "tags": ["cancel"],
+        "tags": [
+          "cancel"
+        ],
         "summary": "blank",
         "operationId": "balance-telnet-cancel",
         "description": "balance-telnet-cancel\n",
         "spec": {
-          "matchLabel": "balance_agent/cancel.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "balance",
+              "action": "cancel"
+            }
+          }
         },
         "responses": {
           "200": {
@@ -73,12 +87,19 @@
     },
     "/api/v1/balance/level-and-capacity": {
       "get": {
-        "tags": ["heartbeat"],
+        "tags": [
+          "heartbeat"
+        ],
         "summary": "blank",
         "operationId": "balance-telnet-level-and-capacity",
         "description": "balance-telnet-level-and-capacity\n",
         "spec": {
-          "matchLabel": "balance_agent/levelandcapacity.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "balance",
+              "action": "level-and-capacity"
+            }
+          }
         },
         "responses": {
           "200": {
@@ -105,12 +126,19 @@
     },
     "/api/v1/balance/write-text-to-display": {
       "post": {
-        "tags": ["write-text-to-display"],
+        "tags": [
+          "write-text-to-display"
+        ],
         "summary": "blank",
         "operationId": "balance-telnet-write-text-to-display",
         "description": "balance-telnet-write-text-to-display\n",
         "spec": {
-          "matchLabel": "balance_agent/writetexttodisplay.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "balance",
+              "action": "write-text-to-display"
+            }
+          }
         },
         "responses": {
           "200": {
@@ -137,12 +165,19 @@
     },
     "/api/v1/device-model": {
       "get": {
-        "tags": ["device-model"],
+        "tags": [
+          "device-model"
+        ],
         "summary": "blank",
         "operationId": "device-model",
         "description": "device-model\n",
         "spec": {
-          "matchLabel": "api/device_model.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "api",
+              "resource": "device-model"
+            }
+          }
         },
         "responses": {
           "200": {
@@ -167,12 +202,19 @@
         }
       },
       "post": {
-        "tags": ["device-model"],
+        "tags": [
+          "device-model"
+        ],
         "summary": "blank",
         "operationId": "device-model",
         "description": "device-model\n",
         "spec": {
-          "matchLabel": "api/device_model.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "api",
+              "resource": "device-model"
+            }
+          }
         },
         "responses": {
           "200": {
@@ -208,12 +250,19 @@
     },
     "/api/v1/balance/sample": {
       "get": {
-        "tags": ["sample"],
+        "tags": [
+          "sample"
+        ],
         "summary": "blank",
         "operationId": "balance-telnet-sample",
         "description": "balance-telnet-sample\n",
         "spec": {
-          "matchLabel": "balance_agent/sample.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "balance",
+              "action": "sample"
+            }
+          }
         },
         "responses": {
           "200": {
@@ -240,100 +289,302 @@
     },
     "/v1/read-input-register": {
       "get": {
-        "tags": ["lasair-read-input-registers"],
+        "tags": [
+          "lasair-read-input-registers"
+        ],
         "summary": "blank",
         "operationId": "lasair-read-input-registers",
         "description": "lasair-read-input-registers\n",
         "spec": {
-          "matchLabel": "lasair/read-input-registers.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "lasair",
+              "action": "read-input-registers"
+            }
+          }
         }
       }
     },
     "/v1/read-holding-register": {
       "get": {
-        "tags": ["lasair-read-holding-registers"],
+        "tags": [
+          "lasair-read-holding-registers"
+        ],
         "summary": "blank",
         "operationId": "lasair-read-holding-registers",
         "description": "lasair-read-holding-registers\n",
         "spec": {
-          "matchLabel": "lasair/read-holding-registers.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "lasair",
+              "action": "read-holding-registers"
+            }
+          }
         }
       }
     },
     "/v1/read-coil": {
       "get": {
-        "tags": ["lasair-read-coils"],
+        "tags": [
+          "lasair-read-coils"
+        ],
         "summary": "blank",
         "operationId": "lasair-read-coils",
         "description": "lasair-read-coils\n",
         "spec": {
-          "matchLabel": "lasair/read-coils.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "lasair",
+              "action": "read-coils"
+            }
+          }
         }
       }
     },
     "/v1/write-coil": {
       "post": {
-        "tags": ["lasair-write-coils"],
+        "tags": [
+          "lasair-write-coils"
+        ],
         "summary": "blank",
         "operationId": "lasair-write-coils",
         "description": "lasair-write-coils\n",
         "spec": {
-          "matchLabel": "lasair/write-coil.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "lasair",
+              "action": "write-coil"
+            }
+          }
         }
       }
     },
     "/v1/write-holding-register": {
       "post": {
-        "tags": ["lasair-write-registers"],
+        "tags": [
+          "lasair-write-registers"
+        ],
         "summary": "blank",
         "operationId": "lasair-write-registers",
         "description": "lasair-write-registers\n",
         "spec": {
-          "matchLabel": "lasair/write-registers.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "lasair",
+              "action": "write-register"
+            }
+          }
         }
       }
     },
     "/v1/start-sample": {
       "post": {
-        "tags": ["lasair-write-registers"],
+        "tags": [
+          "lasair-write-registers"
+        ],
         "summary": "blank",
         "operationId": "lasair-write-registers",
         "description": "lasair-write-registers\n",
         "spec": {
-          "matchLabel": "lasair/start-sample.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "lasair",
+              "action": "start-sample"
+            }
+          }
         }
       }
     },
     "/v1/stop-sample": {
       "get": {
-        "tags": ["lasair-write-registers"],
+        "tags": [
+          "lasair-write-registers"
+        ],
         "summary": "blank",
         "operationId": "lasair-write-registers",
         "description": "lasair-write-registers\n",
         "spec": {
-          "matchLabel": "lasair/stop-sample.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "lasair",
+              "action": "stop-sample"
+            }
+          }
         }
       }
     },
     "/v1/sample-data": {
       "get": {
-        "tags": ["lasair-write-registers"],
+        "tags": [
+          "lasair-write-registers"
+        ],
         "summary": "blank",
         "operationId": "lasair-write-registers",
         "description": "lasair-write-registers\n",
         "spec": {
-          "matchLabel": "lasair/sample-data.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "lasair",
+              "action": "sample-data"
+            }
+          }
         }
       }
     },
     "/v1/static": {
       "get": {
-        "tags": ["lasair-write-registers"],
+        "tags": [
+          "lasair-write-registers"
+        ],
         "summary": "blank",
         "operationId": "lasair-write-registers",
         "description": "lasair-write-registers\n",
         "spec": {
-          "matchLabel": "lasair/static.yaml"
+          "selector": {
+            "matchLabels": {
+              "app": "demo",
+              "action": "static"
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/devices/{device}/sample-data": {
+      "get": {
+        "tags": [
+          "lasair-write-registers"
+        ],
+        "summary": "sample data of one named device",
+        "operationId": "lasair-write-registers-by-device",
+        "description": "lasair-write-registers\n",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "app": "lasair",
+              "action": "sample-data"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "metadata.name of the Device"
+          }
+        ]
+      }
+    },
+    "/api/v1/device-model/{id}": {
+      "get": {
+        "tags": [
+          "device-model"
+        ],
+        "summary": "device-model-read",
+        "operationId": "device-model-read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "app": "api",
+              "resource": "device-model"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "api result."
+          },
+          "404": {
+            "description": "no such row"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "device-model"
+        ],
+        "summary": "device-model-update",
+        "operationId": "device-model-update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "app": "api",
+              "resource": "device-model"
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/device_model"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "api result."
+          },
+          "404": {
+            "description": "no such row"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "device-model"
+        ],
+        "summary": "device-model-delete",
+        "operationId": "device-model-delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "app": "api",
+              "resource": "device-model"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "api result."
+          },
+          "404": {
+            "description": "no such row"
+          }
         }
       }
     }

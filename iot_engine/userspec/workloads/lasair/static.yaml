@@ -1,19 +1,25 @@
-# encoding: utf-8
-apiVersion: v1
-protocol: Modbus
-Kind: ModbusAction
+# A workload that talks to no device: it only shows what templates can see.
+apiVersion: iot.phz/v1
+kind: Action
+metadata:
+  name: static
+  labels:
+    app: demo
+    action: static
 spec:
-  Return:
-    uuid: {{ uuidv4 }}
-    randomAlpha: {{ randAlpha 10 }}
-    randomNumber: {{ randNumeric 10 }}
-    randomAlphaNumber: {{ randAlphaNum 10 }}
-    name: {{ .Values.name }}
-    source: {{ .Values.source }}
-    coolStuff: {{ .Values.coolStuff }}
+  return:
+    uuid: {{ uuidv4 | quote }}
+    randomAlpha: {{ randAlpha 10 | quote }}
+    randomNumber: {{ randNumeric 10 | quote }}
+    randomAlphaNumber: {{ randAlphaNum 10 | quote }}
+    name: {{ .Values.name | toJson }}
+    source: {{ .Values.source | toJson }}
+    coolStuff: {{ .Values.coolStuff | toJson }}
     doesSupportBoolean: {{ .Values.doesSupportBoolean }}
     values: {{ .Values | toJson }}
     configmap: {{ toJson .ConfigMap }}
-    secrets: {{ toJson .Secret }}
+    # Secret values stay out of responses; templates can still use them,
+    # for example {{ "{{ .Secret.mysecret.name }}" }}.
+    secretNames: {{ keys .Secret | sortAlpha | toJson }}
     nested:
       nested: {{ .Values | toJson }}

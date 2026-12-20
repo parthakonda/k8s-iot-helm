@@ -1,1 +1,23 @@
-{{ template "ReadInputRegister" (dict "start" (Read .Params "address" 0) "quantity" (Read .Params "count" 1) "type" (Read .Params "type" "string")) }}
+apiVersion: modbus.iot.phz/v1
+kind: ReadInputRegister
+metadata:
+  name: lasair-read-input-registers
+  labels:
+    app: lasair
+    action: read-input-registers
+deviceSelector:
+  matchLabels:
+    model: lasair
+inputs:
+  params:
+    address: {type: integer, minimum: 0, maximum: 65535, default: 0}
+    count:   {type: integer, minimum: 1, maximum: 125, default: 1}
+    type:
+      enum: [string, raw, number, uint16, int16, uint32, int32, float32, uint64, int64, float64]
+      default: string
+    byteOrder: {enum: [ABCD, CDAB, BADC, DCBA], default: ABCD}
+spec:
+  start: {{ .Params.address }}
+  quantity: {{ .Params.count }}
+  type: {{ .Params.type }}
+  byteOrder: {{ .Params.byteOrder }}

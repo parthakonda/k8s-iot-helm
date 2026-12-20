@@ -1,11 +1,13 @@
----
-apiVersion: v1
-protocol: Database
-Kind: CrudAPI
+apiVersion: database.iot.phz/v1
+kind: CrudAPI
 metadata:
-  name: device_model
+  name: device-model
+  labels:
+    app: api
+    resource: device-model
+deviceSelector:
+  matchLabels:
+    role: database
 spec:
-  name: device_model
   table: device_model
-  seachable: true
   orderBy: id

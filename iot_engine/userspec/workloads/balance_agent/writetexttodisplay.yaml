@@ -1,11 +1,20 @@
-apiVersion: v1
-protocol: Telnet
-Kind: Write
+apiVersion: telnet.iot.phz/v1
+kind: Write
 metadata:
-  name: write-text-to-display
+  name: balance-write-text-to-display
+  labels:
+    app: balance
+    action: write-text-to-display
+deviceSelector:
+  matchLabels:
+    model: balance
+inputs:
+  data:
+    message:
+      type: string
+      required: true
+      maxLength: 40
+      pattern: '^[^"\r\n]*$'   # no quotes or line breaks: they would end the command
 spec:
-  name: write-text-to-display
   command:
-    value: D
-  data: 
-    message: {{ .Values.params.message }}
+    value: {{ printf "D \"%s\"" .Data.message | toJson }}

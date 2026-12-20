@@ -10,6 +10,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -58,7 +59,16 @@ func Serve(c *gin.Context, agent *engine.Engine, service *resolvers.Service, pat
 		if data != nil {
 			document = data
 		}
-		if problems := helpers.Validate(service.BodySchema, document); len(problems) > 0 {
+		problems := helpers.Validate(service.BodySchema, document)
+		// The schema is wrapped to resolve "$ref"s; the wrapper's own
+		// complaint only repeats the real ones.
+		kept := problems[:0]
+		for _, problem := range problems {
+			if !strings.Contains(problem, "(allOf)") {
+				kept = append(kept, problem)
+			}
+		}
+		if problems = kept; len(problems) > 0 {
 			return fail(c, service, &engine.InputError{Message: "the request body does not match the service's schema", Details: problems})
 		}
 	}

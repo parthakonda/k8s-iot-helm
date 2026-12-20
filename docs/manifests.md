@@ -334,6 +334,7 @@ go run . \
 ```
 
 These are the defaults, so from `iot_engine/` a plain `go run .` does the
-same. To run several tenants, see [tenants.md](tenants.md). `-schema` and `-bindings` replace the built-in schemas and template
+same. When the folders sit side by side under one folder, `-dir <folder>`
+names them all at once. To run several tenants, see [tenants.md](tenants.md). `-schema` and `-bindings` replace the built-in schemas and template
 blocks. The agent listens on `AppHost`:`AppPort` (default `0.0.0.0:8790`);
 see `.env.example` for all environment variables the samples read.

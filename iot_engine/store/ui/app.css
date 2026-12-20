@@ -8,6 +8,7 @@
           --driver: #c9a2f0; --device: #5fd39a; --simulator: #f0b84a; --app: #7fb0ff; }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); }
 header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--line); background: var(--panel); }
 h1 { font-size: 1.3rem; margin: 0; }
@@ -25,5 +26,5 @@ article p { margin: 0; }
 .row { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
 .pill { padding: 0 .5rem; border-radius: 999px; border: 1px solid currentColor; font-size: .78rem; font-weight: 600; }
 .driver { color: var(--driver); } .device { color: var(--device); } .simulator { color: var(--simulator); } .app { color: var(--app); }
-code { display: block; font: .85em ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .55rem; overflow-x: auto; white-space: nowrap; }
+code { display: block; font: .85em ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .55rem; overflow-wrap: anywhere; margin-top: auto; }
 .small { font-size: .85rem; }

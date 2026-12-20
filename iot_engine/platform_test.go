@@ -323,6 +323,13 @@ func TestMonitoringAndSimulatorControl(t *testing.T) {
 	if recorder.Code != 200 || strings.Contains(recorder.Body.String(), "innerHTML") {
 		t.Errorf("dashboard script: %d", recorder.Code)
 	}
+	// The page hides its sign-in form with the "hidden" attribute, which
+	// only works if the style sheet lets that attribute win.
+	recorder = httptest.NewRecorder()
+	f.handler.ServeHTTP(recorder, httptest.NewRequest("GET", "/-/ui/app.css", nil))
+	if recorder.Code != 200 || !strings.Contains(recorder.Body.String(), "[hidden] { display: none !important; }") {
+		t.Errorf("dashboard style sheet: %d", recorder.Code)
+	}
 }
 
 func TestReload(t *testing.T) {
@@ -393,5 +400,22 @@ func TestPluginDriverInATenant(t *testing.T) {
 	plugin := status["plugins"].([]interface{})[0].(map[string]interface{})
 	if plugin["name"] != "echo-driver" || plugin["version"] != "1.2.3" || plugin["protocol"] != "echo" || plugin["running"] != true {
 		t.Errorf("plugin status: %v", plugin)
+	}
+}
+
+// A driver package without its program (for example a source folder that
+// was never built) is skipped; it must not stop the agent.
+func TestUnbuiltPluginIsSkipped(t *testing.T) {
+	plugins := t.TempDir()
+	dir := filepath.Join(plugins, "ghost-driver")
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "package.yaml"), []byte("apiVersion: iot.phz/v1\nkind: Package\nmetadata: {name: ghost-driver}\nspec:\n  type: driver\n  version: 1.0.0\n  command: [\"./ghost-driver\"]\n"), 0o644)
+	f := newFleet(t, tenantFiles("acme", "acme-key", "ACME-001"), plugins)
+	if code, body, raw := f.do("GET", "/t/acme/serial", "acme-key"); code != 200 || body["output"] != "ACME-001" {
+		t.Errorf("the agent should run without the unbuilt plugin: %d %s", code, raw)
+	}
+	_, status, _ := f.do("GET", "/-/status", adminToken)
+	if plugins := status["plugins"].([]interface{}); len(plugins) != 0 {
+		t.Errorf("plugins: %v", plugins)
 	}
 }

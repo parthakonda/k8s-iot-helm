@@ -78,13 +78,18 @@ type platformFlags struct {
 	schemas, bindings, plugins, tenants                                         *string
 	services, workloads, devices, configMaps, secrets, values, jobs, simulators *string
 	simulatorsAnyAddress                                                        *bool
+	dir                                                                         *string
+	set                                                                         *flag.FlagSet
 }
 
 func addPlatformFlags(flags *flag.FlagSet) *platformFlags {
 	return &platformFlags{
+		set: flags,
+		dir: flags.String("dir", "", "Folder holding one tenant's manifests in the usual subfolders (devices, workloads, services, ...). "+
+			"A shortcut for giving each folder flag below; any of them given as well wins."),
 		schemas:  flags.String("schema", "", "Folder with the JSON schemas of all kinds (default: built in)."),
 		bindings: flags.String("bindings", "", "Folder with reusable template blocks (default: built in)."),
-		plugins:  flags.String("plugins", "plugins", "Folder with installed driver packages."),
+		plugins:  flags.String("plugins", "installed/drivers", "Folder with installed driver packages."),
 		tenants: flags.String("tenants", "", "Run one tenant per subfolder of this folder, with routes under /t/<tenant>/ and API keys. "+
 			"Without it the agent runs a single tenant from the folders below."),
 		services:             flags.String("services", "userspec/services", "Folder with the OpenAPI service definitions."),
@@ -108,10 +113,28 @@ func (f *platformFlags) options() platform.Options {
 		SimulatorsAnyAddress: *f.simulatorsAnyAddress,
 	}
 	if *f.tenants == "" {
-		options.Single = &platform.Dirs{
+		dirs := platform.Dirs{
 			Services: *f.services, Workloads: *f.workloads, Devices: *f.devices, ConfigMaps: *f.configMaps,
 			Secrets: *f.secrets, Values: *f.values, Jobs: *f.jobs, Simulators: *f.simulators,
 		}
+		if *f.dir != "" {
+			// Start from the usual subfolders of -dir; a folder flag that was
+			// given on the command line still wins.
+			given := map[string]bool{}
+			f.set.Visit(func(used *flag.Flag) { given[used.Name] = true })
+			usual := platform.DirsUnder(*f.dir)
+			for name, pair := range map[string][2]*string{
+				"services": {&dirs.Services, &usual.Services}, "workloads": {&dirs.Workloads, &usual.Workloads},
+				"devices": {&dirs.Devices, &usual.Devices}, "configmaps": {&dirs.ConfigMaps, &usual.ConfigMaps},
+				"secrets": {&dirs.Secrets, &usual.Secrets}, "values": {&dirs.Values, &usual.Values},
+				"jobs": {&dirs.Jobs, &usual.Jobs}, "simulators": {&dirs.Simulators, &usual.Simulators},
+			} {
+				if !given[name] {
+					*pair[0] = *pair[1]
+				}
+			}
+		}
+		options.Single = &dirs
 	}
 	return options
 }

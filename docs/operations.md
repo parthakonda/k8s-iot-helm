@@ -7,6 +7,10 @@ iot_engine            # one tenant, from ./userspec
 ```
 
 ```bash
+iot_engine -dir examples/01-first-device      # one tenant, from another folder
+```
+
+```bash
 iot_engine -tenants tenants        # one tenant per subfolder
 ```
 
@@ -14,7 +18,7 @@ iot_engine -tenants tenants        # one tenant per subfolder
 |---|---|---|
 | `AppHost`, `AppPort` (environment) | `0.0.0.0`, `8790` | where the agent listens |
 | `IOT_ADMIN_TOKEN` or `-admin-token` | generated and printed at start | opens the operator endpoints |
-| `-plugins` | `plugins` | folder with installed driver packages |
+| `-plugins` | `installed/drivers` | folder with installed driver packages |
 | `-simulators-any-address` | off | let simulators listen beyond `127.0.0.1` |
 | `-schema`, `-bindings` | built in | replace the kinds' schemas / the template blocks |
 
@@ -36,7 +40,7 @@ they need the admin token: `Authorization: Bearer <token>`.
 | Endpoint | |
 |---|---|
 | `GET /-/healthz` | liveness; `{"status": "ok"}`, or `"degraded"` when a tenant is not loaded. No token. |
-| `GET /-/ui/` | the dashboard (asks for the admin token, keeps it for the browser tab) |
+| `GET /-/ui/` | the dashboard (asks for the admin token, keeps it for the browser tab); see [screenshots](screenshots.md) |
 | `GET /-/status` | everything, as JSON: drivers, plugins, tenants, devices, jobs, simulators |
 | `GET /-/metrics` | the same in the Prometheus text format |
 | `POST /-/tenants/<t>/reload` | read a tenant's manifests again (see [tenants.md](tenants.md)) |
@@ -137,7 +141,7 @@ chmod 600 agents.json
 ```
 
 ```bash
-EDGE_MANAGER_TOKEN=choose-one apps/edge-manager/edge-manager -agents agents.json
+EDGE_MANAGER_TOKEN=choose-one installed/apps/edge-manager/edge-manager -agents agents.json
 ```
 
 Open http://localhost:8792 and enter the manager's token. The agents' admin

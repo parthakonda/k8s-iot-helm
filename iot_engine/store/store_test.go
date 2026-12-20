@@ -385,3 +385,57 @@ func TestCompareVersions(t *testing.T) {
 		t.Error("equal versions")
 	}
 }
+
+// An install never replaces a folder the store did not put there - for
+// example a package's own source folder that happens to have the same name.
+func TestInstallNeverReplacesForeignFolders(t *testing.T) {
+	dir, _, _ := newStore(t, false, driverPackage(), devicePackage("1.0.0"))
+	server := httptest.NewServer(&Server{Dir: dir})
+	defer server.Close()
+	client := clientFor(t, server, "")
+	index, _ := client.Index()
+
+	root := t.TempDir()
+	target := Target{Plugins: filepath.Join(root, "drivers"), Apps: filepath.Join(root, "apps"), Tenant: filepath.Join(root, "userspec")}
+	precious := filepath.Join(target.Plugins, "demo-driver", "main.go")
+	write(t, root, map[string]string{"drivers/demo-driver/main.go": "package main // my own work", "drivers/demo-driver/package.yaml": driverPackage()["package.yaml"]})
+
+	driver, _ := Find(index, "demo-driver")
+	content, _ := client.Download(driver)
+	if _, _, err := Install(content, target); err == nil || !strings.Contains(err.Error(), "was not installed by the store") {
+		t.Errorf("install over a foreign folder: %v", err)
+	}
+	if kept, err := os.ReadFile(precious); err != nil || string(kept) != "package main // my own work" {
+		t.Fatalf("the foreign folder was touched: %q, %v", kept, err)
+	}
+	if err := Uninstall("demo-driver", target); err == nil || !strings.Contains(err.Error(), "was not installed by the store") {
+		t.Errorf("uninstall of a foreign folder: %v", err)
+	}
+	if _, err := os.Stat(precious); err != nil {
+		t.Fatal("uninstall removed a foreign folder")
+	}
+
+	// The same for a device package and somebody's own manifests.
+	own := filepath.Join(target.Tenant, "workloads", "acme-counter", "mine.yaml")
+	write(t, root, map[string]string{"userspec/workloads/acme-counter/mine.yaml": "my own manifest"})
+	device, _ := Find(index, "acme-counter")
+	content, _ = client.Download(device)
+	if _, _, err := Install(content, target); err == nil || !strings.Contains(err.Error(), "was not installed by the store") {
+		t.Errorf("device install over a foreign folder: %v", err)
+	}
+	if kept, _ := os.ReadFile(own); string(kept) != "my own manifest" {
+		t.Fatal("somebody's own manifests were touched")
+	}
+
+	// Installing twice into a folder the store owns still works (an upgrade).
+	clean := Target{Plugins: filepath.Join(root, "fresh")}
+	content, _ = client.Download(driver)
+	for attempt := 1; attempt <= 2; attempt++ {
+		if _, _, err := Install(content, clean); err != nil {
+			t.Fatalf("install %d: %v", attempt, err)
+		}
+	}
+	if err := Uninstall("demo-driver", clean); err != nil {
+		t.Errorf("uninstall of an installed driver: %v", err)
+	}
+}

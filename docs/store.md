@@ -27,10 +27,10 @@ spec:
 
 | Type | Contains | Installed into |
 |---|---|---|
-| `driver` | a program that adds a protocol ([sdk.md](sdk.md)) | the plugins folder |
+| `driver` | a program that adds a protocol ([sdk.md](sdk.md)) | `installed/drivers` |
 | `device` | manifests for one device model: `devices/`, `workloads/`, `services/`, and usually `simulators/` so that it runs without hardware; also `jobs/`, `configmap/`, `secrets/`, `values/` | a manifest folder (`userspec`, or a tenant's) |
-| `simulator` | `simulators/` manifests, or a program that plays a device | the manifest folder, or the plugins folder |
-| `app` | a program that runs next to agents, such as `edge-manager` | the apps folder |
+| `simulator` | `simulators/` manifests, or a program that plays a device | the manifest folder, or `installed/drivers` |
+| `app` | a program that runs next to agents, such as `edge-manager` | `installed/apps` |
 
 A device package is the answer to "is there a driver for my device?": it
 needs no code, only the manifests that describe the device on top of a
@@ -75,8 +75,8 @@ iot_engine store uninstall lasair-counter
 | `-store` | `$IOT_STORE`, else `http://localhost:8791` | the store's address |
 | `-key` | `$IOT_STORE_KEY` | the store's public key; with it the index must be signed by that key |
 | `-into` | `userspec` | manifest folder for device and simulator packages; for a tenant use `-into tenants/acme` |
-| `-plugins` | `plugins` | folder for drivers |
-| `-apps` | `apps` | folder for apps |
+| `-plugins` | `installed/drivers` | folder for drivers; the agent reads the same folder by default |
+| `-apps` | `installed/apps` | folder for apps |
 
 Packages named in `requires` are installed first. After installing, restart
 the agent, or reload the tenant for manifest-only packages
@@ -85,6 +85,10 @@ the agent, or reload the tenant for manifest-only packages
 A device package's files land under the package's name
 (`userspec/workloads/lasair-counter/...`), so they do not mix with your own
 and can be removed again.
+
+The store only ever replaces or removes folders that it installed itself.
+If a folder with a package's name is already there and did not come from
+the store, the install is refused and nothing is touched.
 
 ### What is checked on install
 

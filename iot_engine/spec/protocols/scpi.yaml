@@ -1,0 +1,20 @@
+{{- /*
+  Reusable SCPI steps.
+
+      - name: Select the range
+        {{- include "ScpiCommand" (dict "command" "CONF:VOLT:DC 10") | nindent 8 }}
+
+      volts: {{ render "ScpiQuery" (dict "command" "MEAS:VOLT:DC?") | float64 }}
+*/ -}}
+
+{{- define "ScpiQuery" -}}
+kind: Query
+spec:
+  command: {{ .command | toJson }}
+{{- end -}}
+
+{{- define "ScpiCommand" -}}
+kind: Command
+spec:
+  command: {{ .command | toJson }}
+{{- end -}}

@@ -2,3 +2,8 @@
 /store/
 # store signing keys
 *.key
+# drivers installed from a store while trying the examples
+/installed/
+/apps/edge-manager/edge-manager
+inventory.db
+agents.json

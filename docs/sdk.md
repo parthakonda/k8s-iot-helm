@@ -166,8 +166,9 @@ The wire format is JSON lines and is specified in
 
 ### Installing and publishing
 
-A driver folder is a package. During development, copy it into the agent's
-plugins folder and restart the agent. To share it:
+A driver folder is a package. During development, put it into the agent's
+drivers folder (`installed/drivers`, or whatever `-plugins` names) and
+restart the agent. To share it:
 
 ```bash
 iot_engine package build widget-driver
@@ -197,7 +198,7 @@ func start(ctx context.Context, request iotsdk.SimulatorRequest) (address string
 func main() { iotsdk.ServeSimulator(start) }
 ```
 
-Installed in the plugins folder, the package's `protocols` become available
+Installed in the drivers folder, the package's `protocols` become available
 to Simulator manifests:
 
 ```yaml

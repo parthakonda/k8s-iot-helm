@@ -90,7 +90,8 @@ async function refresh() {
     const fleet = await call("/api/fleet");
     const unreachable = fleet.filter((agent) => !agent.reachable).length;
     const down = fleet.reduce((count, agent) => count + (agent.summary.devicesDown || 0), 0);
-    summary.textContent = fleet.length + " agent(s) · " + (unreachable ? unreachable + " unreachable · " : "") + (down ? down + " device(s) down" : "no devices down");
+    const plural = (number, one, many) => number + " " + (number === 1 ? one : many);
+    summary.textContent = plural(fleet.length, "agent", "agents") + " · " + (unreachable ? unreachable + " unreachable · " : "") + (down ? plural(down, "device", "devices") + " down" : "no devices down");
     summary.className = unreachable || down ? "bad" : "muted";
     const open = new Set([...content.querySelectorAll("details[open]")].map((node) => node.parentNode.querySelector("h2").textContent));
     const nodes = fleet.map(drawAgent);

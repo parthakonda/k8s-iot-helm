@@ -241,6 +241,11 @@ func Install(content []byte, target Target) (*packages.Package, []string, error)
 			continue
 		}
 		dest := filepath.Join(target.Tenant, folder, pkg.Name)
+		if _, err := os.Stat(dest); err == nil {
+			// Uninstall above removed what an earlier install put here, so
+			// this is somebody's own folder.
+			return nil, nil, fmt.Errorf("%s already exists and was not installed by the store; refusing to replace it", dest)
+		}
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 			return nil, nil, err
 		}
@@ -278,6 +283,9 @@ func Uninstall(name string, target Target) error {
 		}
 		dir := filepath.Join(root, name)
 		if _, err := os.Stat(filepath.Join(dir, packages.ManifestFile)); err == nil {
+			if !installedByStore(dir) {
+				return fmt.Errorf("%s was not installed by the store; refusing to remove it", dir)
+			}
 			if err := os.RemoveAll(dir); err != nil {
 				return err
 			}
@@ -342,12 +350,30 @@ func Installed(target Target) ([]Receipt, error) {
 	return found, nil
 }
 
+// installedMarker is left in every folder the store installs. Only folders
+// that carry it are ever replaced or removed, so that an install can never
+// overwrite something else that happens to have the same name - such as a
+// package's own source folder.
+const installedMarker = ".installed-by-store"
+
+func installedByStore(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, installedMarker))
+	return err == nil
+}
+
 // replaceFolder unpacks an archive at dest, replacing what was there only
 // once the new content is in place.
 func replaceFolder(content []byte, dest string) error {
+	if _, err := os.Stat(dest); err == nil && !installedByStore(dest) {
+		return fmt.Errorf("%s already exists and was not installed by the store; refusing to replace it. Install into another folder, or move it away", dest)
+	}
 	fresh := dest + ".new"
 	os.RemoveAll(fresh)
 	if err := packages.Extract(content, fresh); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(fresh, installedMarker), []byte("Installed by \"store install\". Remove with \"store uninstall\".\n"), 0o644); err != nil {
+		os.RemoveAll(fresh)
 		return err
 	}
 	if err := os.RemoveAll(dest); err != nil {

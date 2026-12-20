@@ -47,6 +47,8 @@ function ago(stamp) {
   return Math.round(seconds / 3600) + " h ago";
 }
 
+function count(number, one, many) { return number + " " + (number === 1 ? one : many); }
+
 function duration(seconds) {
   if (seconds < 60) return seconds + " s";
   if (seconds < 3600) return Math.round(seconds / 60) + " min";
@@ -66,7 +68,7 @@ function drawTenant(tenant) {
   box.append(title);
   const line = element("p", null, "muted");
   line.append(tenant.healthy ? pill("loaded", "good") : pill("not loaded", "bad"), " ",
-    tenant.routes.length + " routes, " + (tenant.public ? "no API key needed" : "API key required") + ", loaded " + ago(tenant.loadedAt));
+    count(tenant.routes.length, "route", "routes") + ", " + (tenant.public ? "no API key needed" : "API key required") + ", loaded " + ago(tenant.loadedAt));
   box.append(line);
   if (tenant.reloadError) box.append(element("p", "Last reload failed: " + tenant.reloadError, "bad"));
 
@@ -77,7 +79,7 @@ function drawTenant(tenant) {
       device.name, device.protocol, device.address,
       pill(device.state, device.state === "up" ? "good" : device.state === "down" ? "bad" : "muted"),
       device.calls, device.errors,
-      device.calls ? Math.round(device.lastLatencySeconds * 1000) + " ms" : "",
+      device.calls ? (device.lastLatencySeconds < 0.001 ? "under 1 ms" : Math.round(device.lastLatencySeconds * 1000) + " ms") : "",
       device.state === "down" ? device.lastError : "",
     ])));
 
@@ -112,8 +114,8 @@ function drawTenant(tenant) {
 
 function draw(status) {
   const down = status.tenants.reduce((count, tenant) => count + tenant.devices.filter((device) => device.state === "down").length, 0);
-  summary.textContent = "Up " + duration(status.uptimeSeconds) + " · " + status.tenants.length + " tenant(s) · " +
-    (down === 0 ? "no devices down" : down + " device(s) down");
+  summary.textContent = "Up " + duration(status.uptimeSeconds) + " · " + count(status.tenants.length, "tenant", "tenants") + " · " +
+    (down === 0 ? "no devices down" : count(down, "device", "devices") + " down");
   summary.className = down === 0 ? "muted" : "bad";
 
   const nodes = [];

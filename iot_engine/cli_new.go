@@ -91,7 +91,7 @@ func newCommand(args []string) error {
 			return fmt.Errorf("-lang must be go or python")
 		}
 		next += fmt.Sprintf("  iot_engine package build %s        # makes store/packages/%s-0.1.0.tar.gz\n", filepath.Join(*dir, folder), folder)
-		next += fmt.Sprintf("\nor, to try it straight away, copy the folder into the agent's plugins folder and add a Device with protocol: %s\n", name)
+		next += fmt.Sprintf("\nor, to try it straight away, copy the folder into the agent's drivers folder (installed/drivers) and add a Device with protocol: %s\n", name)
 
 	case "simulator":
 		folder = name + "-simulator"
@@ -101,7 +101,7 @@ func newCommand(args []string) error {
 		}
 		files["main.go"], files["go.mod"] = fill(goSimulatorTemplate), module
 		files["package.yaml"] = fmt.Sprintf("apiVersion: iot.phz/v1\nkind: Package\nmetadata:\n  name: %s\nspec:\n  type: simulator\n  version: 0.1.0\n  description: Simulator for %s devices\n  protocols: [%s]\n  command: [\"./%s\"]\n", folder, name, name, folder)
-		next = fmt.Sprintf("  cd %s\n  %sgo build -o %s .\n\nthen copy the folder into the agent's plugins folder and add a Simulator with protocol: %s\n", filepath.Join(*dir, folder), fetchSDK, folder, name)
+		next = fmt.Sprintf("  cd %s\n  %sgo build -o %s .\n\nthen copy the folder into the agent's drivers folder (installed/drivers) and add a Simulator with protocol: %s\n", filepath.Join(*dir, folder), fetchSDK, folder, name)
 
 	case "device":
 		// A device package is manifests only: it works on top of drivers

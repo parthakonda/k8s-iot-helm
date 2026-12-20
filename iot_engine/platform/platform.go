@@ -160,6 +160,18 @@ func (p *Platform) startPlugins() error {
 		if pkg.Type != packages.TypeDriver {
 			continue
 		}
+		// A package whose program is not there cannot run: most often a
+		// driver's source folder that has not been built. Say so and go on;
+		// a tenant that needs its protocol will fail with a clear message.
+		if program, _, err := pkg.Program(); err == nil && filepath.IsAbs(program) {
+			if _, missing := os.Stat(program); missing != nil {
+				if _, isSource := os.Stat(filepath.Join(pkg.Dir, "main.go")); isSource == nil {
+					continue // a driver's source folder, not an installed driver
+				}
+				log.Warnw("skipping a driver package whose program is missing (not built?)", "package", pkg.Name, "program", program)
+				continue
+			}
+		}
 		plugin, err := pistons.StartPlugin(pkg)
 		if err != nil {
 			return err

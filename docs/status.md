@@ -34,6 +34,9 @@ server or broker was used, it says so.
 | mqtt | Publish, Subscribe | an embedded broker in the tests, and a real mosquitto 2.0 |
 | snmp | Get, Walk, Set | a small agent in the tests; Get and Walk also against a real net-snmp `snmpd` (v2c). **v3 options are validated but no v3 exchange was tested** |
 | websocket | Send, Request, Listen | a WebSocket server in the tests |
+| opcua | ReadNode, WriteNode, Subscribe | the client library's own server in the tests; read and write also against a Python `asyncua` server, a separate implementation. **Security policy `None` only; username login is implemented but was not exercised, because neither test server offers it** |
+| coap | Get, Post, Put, Delete, Observe | the library's server in the tests; Get also against libcoap's example server. **No DTLS** |
+| kafka | Produce, Consume | franz-go's fake cluster (`kfake`). **Not a real Kafka broker; SASL and TLS options are untested** |
 
 The two sample devices (a particle counter over Modbus, a balance over
 Telnet) have only ever been run against simulators here. Their manifests
@@ -47,14 +50,13 @@ on them.
 
 | Protocol | Note |
 |---|---|
-| OPC UA | wanted next; read / write / call fit as a plugin, subscriptions as a stream kind |
-| CoAP | fits as a plugin, with `Observe` as a stream kind |
-| AMQP, Kafka | fit as plugins with stream kinds |
-| Siemens S7, EtherNet/IP | fit as plugins; need a PLC or a trustworthy simulator to check against |
+| AMQP (RabbitMQ) | a driver was written, but RabbitMQ would not run reliably on the machine this was built on, so it could not be checked and is **not included**. It is a small plugin with a `Publish` kind and a `Consume` stream, like the Kafka one |
+| Siemens S7, EtherNet/IP | fit as plugins; they need a PLC or a trustworthy simulator to check against, and the Python simulators for both failed to install here |
 | BACnet/IP | Go libraries are immature; needs evaluation |
 | CAN bus / CANopen | needs a CAN interface to develop against |
 | BLE | needs a Bluetooth adapter; sensors that go through a gateway work today over MQTT |
-| Zigbee, Z-Wave, LoRaWAN (native) | not planned as native drivers: use their MQTT gateways with the mqtt driver, as [protocols.md](protocols.md#mqtt) describes |
+| Zigbee, Z-Wave, LoRaWAN (native) | not planned as native drivers: use their MQTT gateways with the mqtt driver, as [protocols.md](protocols.md#mqtt) describes. This path is documented but was not run against a real gateway |
+| OPC UA extras | message security (signing, encryption, certificates) and method calls |
 
 Each of these is a self-contained piece of work with the SDK
 ([sdk.md](sdk.md)); none needs a change to the agent.

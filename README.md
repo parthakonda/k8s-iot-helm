@@ -89,7 +89,7 @@ simulator off there and watch its device go down.
 | **Agent** (`iot_engine/`) | Loads manifests, validates them, serves the routes, runs the jobs | [docs/manifests.md](docs/manifests.md) |
 | **Tenants** | One agent, many isolated customers or sites | [docs/tenants.md](docs/tenants.md) |
 | **Simulators** | Stand-ins for devices, declared in YAML or written with the SDK | [docs/manifests.md](docs/manifests.md#simulators) |
-| **Drivers** | Modbus, Telnet, serial, SCPI, HTTP, SQL built in; MQTT, SNMP, WebSocket as plugins | [docs/protocols.md](docs/protocols.md) |
+| **Drivers** | Modbus, Telnet, serial, SCPI, HTTP, SQL built in; MQTT, SNMP, OPC UA, CoAP, Kafka, WebSocket as plugins | [docs/protocols.md](docs/protocols.md) |
 | **Store** | Package, sign, publish, browse and install drivers, device packages, simulators, apps | [docs/store.md](docs/store.md) |
 | **SDK** (`sdk/`) | Write drivers and simulators in Go or Python; scaffold with `iot_engine new` | [docs/sdk.md](docs/sdk.md) |
 | **Monitoring** | Status API, Prometheus metrics, dashboard, and the edge-manager app for many agents | [docs/operations.md](docs/operations.md) |
@@ -113,7 +113,7 @@ iot_engine/    the agent and its command line (Go module)
   userspec/      sample manifests for a single tenant
 sdk/go/        Go SDK (its own module, no dependencies)
 sdk/python/    Python SDK (one file, standard library only)
-plugins/       drivers built with the SDK: mqtt, snmp, websocket
+plugins/       drivers built with the SDK: mqtt, snmp, opcua, coap, kafka, websocket
 apps/          programs that run next to agents: edge-manager
 catalog/       device packages for the store
 scripts/       build-store.sh

@@ -14,6 +14,9 @@ addresses it with `apiVersion: <protocol>.iot.phz/v1` and one of its kinds.
 | [`mqtt`](#mqtt) | plugin `mqtt-driver` | brokers; Zigbee, Z-Wave and LoRaWAN through their MQTT gateways |
 | [`snmp`](#snmp) | plugin `snmp-driver` | network gear, UPSs, printers, environmental sensors |
 | [`websocket`](#websocket) | plugin `websocket-driver` | devices and gateways that push over WebSocket |
+| [`opcua`](#opcua) | plugin `opcua-driver` | modern PLCs and machines |
+| [`coap`](#coap) | plugin `coap-driver` | constrained, battery-powered devices |
+| [`kafka`](#kafka) | plugin `kafka-driver` | Apache Kafka clusters, as a destination or a source |
 
 Install a plugin driver with `iot_engine store install <name>` (see
 [store.md](store.md)). To add a protocol of your own, see [sdk.md](sdk.md).
@@ -211,3 +214,61 @@ Plugin: `websocket-driver`. Device `address`: `host:port`.
 
 A message that is a map or list is sent as JSON; received messages are
 parsed when they are JSON.
+
+## opcua
+
+Plugin: `opcua-driver`. Device `address`: `host:port` (the usual port is 4840).
+
+| Option | Default | |
+|---|---|---|
+| `path` | | endpoint path after the port, e.g. `/server` |
+| `username`, `password` | anonymous | take the password from a Secret |
+| `timeout` | `10s` | connecting, and each request |
+
+This version connects with security policy `None`: messages are neither
+signed nor encrypted. Use it on a trusted network.
+
+| Kind | Spec | |
+|---|---|---|
+| `ReadNode` | `node`, or `nodes: [...]` | one value, or a map of node to value |
+| `WriteNode` | `node`, `value`, `type` | `type` is optional: left out, the node's current type is used. One of `boolean`, `sbyte`, `byte`, `int16`, `uint16`, `int32`, `uint32`, `int64`, `uint64`, `float`, `double`, `string` |
+| `Subscribe` | `node` or `nodes`, `interval` (default `1s`) | a **stream**: `{node, value, sourceTimestamp}` for every change; the first message is the current value |
+
+Nodes are written as OPC UA node ids: `ns=2;s=Line1.Temperature`,
+`ns=3;i=1001`. Calling methods is not supported yet.
+
+## coap
+
+Plugin: `coap-driver`. CoAP over UDP, without DTLS. Device `address`:
+`host:port` (the usual port is 5683). Option: `timeout` (default `5s`).
+
+| Kind | Spec | |
+|---|---|---|
+| `Get`, `Delete` | `path` | |
+| `Post`, `Put` | `path`, `payload` | a map or list is sent as JSON, text as it is |
+| `Observe` | `path` | a **stream**: `{path, payload}` each time the resource changes; the first message is the current value |
+
+A 4.04 from the device becomes a 404 from the agent; other 4.xx answers are
+reported as a call that cannot be done (422).
+
+## kafka
+
+Plugin: `kafka-driver`. Device `address`: `host:port` of one broker; the
+client finds the others.
+
+| Option | Default | |
+|---|---|---|
+| `brokers` | | more `host:port` brokers to try first, as a list |
+| `clientId` | `iot-agent-<device name>` | |
+| `username`, `password` | | SASL/PLAIN; take the password from a Secret |
+| `tls` | `false` | |
+| `timeout` | `10s` | producing |
+
+| Kind | Spec | |
+|---|---|---|
+| `Produce` | `topic`, `value`, `key`, `headers` | returns `{partition, offset}`; records with the same key keep their order |
+| `Consume` | `topic`, `group`, `startFrom` | a **stream**: `{topic, partition, offset, key, value, timestamp}` |
+
+With a `group`, Kafka remembers how far the group has read, and several
+agents in one group share the work. Without one, reading starts at
+`startFrom` - `latest` (the default) or `earliest` - every time.

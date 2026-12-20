@@ -190,7 +190,20 @@ func storeCommand(args []string) error {
 			return err
 		}
 		file := "store-signing.key"
-		if err := os.WriteFile(file, []byte(private+"\n"), 0o600); err != nil {
+		// Never replace an existing key: everything signed with it would
+		// stop verifying.
+		handle, err := os.OpenFile(file, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			if os.IsExist(err) {
+				return fmt.Errorf("%s already exists; move it away first if you really want a new key", file)
+			}
+			return err
+		}
+		_, err = handle.WriteString(private + "\n")
+		if closeErr := handle.Close(); err == nil {
+			err = closeErr
+		}
+		if err != nil {
 			return err
 		}
 		fmt.Printf("Private key written to %s - keep it secret; use it with -signing-key.\nPublic key, to give to your users (store install -key ...):\n\n    %s\n", file, public)

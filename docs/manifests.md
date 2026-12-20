@@ -96,7 +96,8 @@ Everything above `spec:` is static: no template expressions there. From
 
 Each protocol has its own kinds. They are all described in
 [protocols.md](protocols.md): Modbus, Telnet, serial, SCPI, HTTP and SQL are
-built in; MQTT, SNMP and WebSocket are plugin drivers from the store. Any
+built in; MQTT, SNMP, OPC UA, CoAP, Kafka and WebSocket are plugin drivers
+from the store. Any
 protocol also has `Action`, see below.
 
 ### Template data

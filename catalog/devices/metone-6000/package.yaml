@@ -1,0 +1,11 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: metone-6000
+spec:
+  type: device
+  version: 1.0.0
+  description: MET ONE 6000 series remote air particle counter over Modbus TCP or RTU - identity, live and buffered samples, alarms, sampling control. Brings a simulator, so it runs without hardware. Not yet checked on a real counter.
+  author: k8s-iot-helm
+  license: MIT
+  protocols: [modbus]

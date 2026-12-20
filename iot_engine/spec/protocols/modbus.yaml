@@ -47,3 +47,16 @@ spec:
   start: {{ .start }}
   data: {{ .data }}
 {{- end -}}
+
+{{- /* Several registers in one request: a list, or one number with a type
+       such as uint32. Pass lists and text through toJson. */ -}}
+{{- define "WriteRegisters" -}}
+kind: WriteRegisters
+spec:
+  start: {{ .start }}
+  data: {{ .data | toJson }}
+  {{- if Read . "type" }}
+  type: {{ .type }}
+  {{- end }}
+  byteOrder: {{ Read . "byteOrder" "ABCD" }}
+{{- end -}}

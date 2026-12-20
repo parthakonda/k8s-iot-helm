@@ -1,0 +1,15 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-erase-records
+  labels:
+    package: metone-6000
+    action: erase-records
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+spec:
+  steps:
+    - name: Erase the buffer
+      {{- include "WriteRegister" (dict "start" 403 "data" 1) | nindent 6 }}
+  return: erased

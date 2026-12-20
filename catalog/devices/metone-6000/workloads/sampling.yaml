@@ -1,0 +1,52 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-sampling
+  labels:
+    package: metone-6000
+    action: sampling
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+inputs:
+  data:
+    mode:         {enum: [auto, manual]}
+    cycles:       {type: integer, minimum: 0, maximum: 100}        # 0: keep sampling
+    samplePeriod: {type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$'}   # HH:MM:SS
+    holdPeriod:   {type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$'}
+    delayPeriod:  {type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$'}
+    countMode:    {enum: [cumulative, differential]}
+spec:
+  {{- /* Only what the request names is written. Each period is two
+         registers (hours; minutes and seconds), written together. The
+         counter restarts a running sample when these change. */}}
+  {{- $written := list }}
+  steps:
+    {{- if hasKey .Data "mode" }}
+    {{- $written = append $written "mode" }}
+    - name: Sample mode
+      {{- include "WriteRegister" (dict "start" 103 "data" (ternary 1 2 (eq .Data.mode "auto"))) | nindent 6 }}
+    {{- end }}
+    {{- if hasKey .Data "cycles" }}
+    {{- $written = append $written "cycles" }}
+    - name: Sample cycles
+      {{- include "WriteRegister" (dict "start" 105 "data" .Data.cycles) | nindent 6 }}
+    {{- end }}
+    {{- range $period := list (dict "key" "samplePeriod" "start" 106 "name" "Sample period") (dict "key" "holdPeriod" "start" 108 "name" "Hold period") (dict "key" "delayPeriod" "start" 110 "name" "Delay period") }}
+    {{- if hasKey $.Data $period.key }}
+    {{- $written = append $written $period.key }}
+    {{- $parts := splitList ":" (index $.Data $period.key) }}
+    - name: {{ $period.name }}
+      {{- include "WriteRegisters" (dict "start" $period.start "data" (list (atoi (index $parts 0)) (add (mul 256 (atoi (index $parts 1))) (atoi (index $parts 2))))) | nindent 6 }}
+    {{- end }}
+    {{- end }}
+    {{- if hasKey .Data "countMode" }}
+    {{- $written = append $written "countMode" }}
+    - name: Count mode
+      {{- include "WriteRegister" (dict "start" 144 "data" (ternary 0 1 (eq .Data.countMode "cumulative"))) | nindent 6 }}
+    {{- end }}
+    {{- if not $written }}
+    {{- reject "give at least one of: mode, cycles, samplePeriod, holdPeriod, delayPeriod, countMode" }}
+    {{- end }}
+  return:
+    written: {{ $written | toJson }}

@@ -1,0 +1,15 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-stop
+  labels:
+    package: metone-6000
+    action: stop
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+spec:
+  steps:
+    - name: Sample control - stop
+      {{- include "WriteRegister" (dict "start" 104 "data" 2) | nindent 6 }}
+  return: stopped

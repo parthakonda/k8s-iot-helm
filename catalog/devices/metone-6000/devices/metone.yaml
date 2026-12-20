@@ -1,0 +1,26 @@
+# One counter. For more, add Device manifests of your own with the label
+# "model: metone-6000" and call the routes with their name:
+#   GET /metone/<device name>/sample
+#
+# Settings come from a values file (see the package README):
+#   metoneAddress: "192.168.1.50:502"     Ethernet counter
+#   metoneAddress: "/dev/ttyUSB0"         RS-485 counter, with metoneTransport: rtu
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: metone-01
+  labels:
+    model: metone-6000
+spec:
+  protocol: modbus
+  address: {{ Read .Values "metoneAddress" (index .Simulator "metone-sim").address | quote }}
+  options:
+    transport: {{ Read .Values "metoneTransport" "tcp" }}
+    slaveId: {{ Read .Values "metoneSlaveId" 1 }}
+    timeout: {{ Read .Values "metoneTimeout" "5s" }}
+    {{- range $option := list "baudRate" "dataBits" "parity" "stopBits" }}
+    {{- $key := printf "metone%s" (title $option) }}
+    {{- if hasKey $.Values $key }}
+    {{ $option }}: {{ index $.Values $key }}
+    {{- end }}
+    {{- end }}

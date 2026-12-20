@@ -1,0 +1,65 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-next-record
+  labels:
+    package: metone-6000
+    action: next-record
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+spec:
+  {{- /* Which Modbus table the counter answers from, and which half of a
+         32-bit value comes first: see "Settings" in the package README. */}}
+  {{- $read := ternary "ReadInputRegister" "ReadHoldingRegister" (eq (Read .Values "metoneReadWith" "holding") "input") }}
+  {{- $order := Read .Values "metoneWordOrder" "ABCD" }}
+  {{- $count := int (render $read (dict "start" 400 "type" "uint16")) }}
+  {{- $ready := 0 }}
+  {{- if gt $count 0 }}
+    {{- /* Ask for the next record, then wait until the counter offers it. */}}
+    {{- $_ := render "WriteRegister" (dict "start" 401 "data" 1) }}
+    {{- range until 5 }}
+      {{- if ne $ready 1 }}
+        {{- $ready = int (render $read (dict "start" 402 "type" "uint16")) }}
+        {{- if ne $ready 1 }}{{ $_ := pause "100ms" }}{{ end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+  {{- if ne $ready 1 }}
+  return:
+    ready: false
+    buffered: {{ $count }}
+  {{- else }}
+  {{- $r := render $read (dict "start" 500 "quantity" 69 "type" "raw") }}
+  {{- /* The buffered status is four bytes wide; whichever half holds it. */}}
+  {{- $status := max (int (index $r 9)) (int (index $r 10)) }}
+  {{- /* Alarm bits 0 to 11, in the order of Table 16 of the manual. */}}
+  {{- $names := list "calibration" "flow" "temperature" "relativeHumidity" "airVelocity" "system" "count" "" "channel1Count" "channel2Count" "channel3Count" "channel4Count" }}
+  {{- $alarms := list }}
+  {{- range $bit, $name := $names }}
+    {{- if and $name (regBit $status $bit) }}{{ $alarms = append $alarms $name }}{{ end }}
+  {{- end }}
+  {{- /* Tenths of a degree, as a signed number. */}}
+  {{- $temperature := int (index $r 44) }}
+  {{- if gt $temperature 32767 }}{{ $temperature = sub $temperature 65536 }}{{ end }}
+  return:
+    ready: true
+    buffered: {{ $count }}
+    record:
+      sampledAt: {{ printf "%04d-%02d-%02dT%02d:%02d:%02dZ" (index $r 0) (regHi (index $r 1)) (regLo (index $r 1)) (index $r 2) (regHi (index $r 3)) (regLo (index $r 3)) | quote }}
+      samplePeriod: {{ printf "%02d:%02d:%02d" (index $r 4) (regHi (index $r 5)) (regLo (index $r 5)) | quote }}
+      slaveAddress: {{ index $r 6 }}
+      location: {{ regUTF16 $r 53 16 | toJson }}
+      counts:
+        channel1: {{ regU32 $r 11 $order }}
+        channel2: {{ regU32 $r 13 $order }}
+        channel3: {{ regU32 $r 15 $order }}
+        channel4: {{ regU32 $r 17 $order }}
+      alarms: {{ $alarms | toJson }}
+      statusRegister: {{ $status }}
+      sampleVolumeRaw: {{ regU32 $r 7 $order }}
+      flowCfm: {{ divf (index $r 46) 1000.0 }}
+      calibrationMillivolts: {{ index $r 43 }}
+      temperatureCelsius: {{ divf $temperature 10.0 }}
+      relativeHumidityPercent: {{ divf (index $r 45) 10.0 }}
+  {{- end }}

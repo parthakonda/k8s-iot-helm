@@ -1,0 +1,87 @@
+# A stand-in for the counter, so the package works as soon as it is
+# installed. Its register layout follows Appendix A of the MET ONE 6000
+# user manual; the numbers in it are made up.
+#
+# It is mostly a fixed picture: the counts do not grow. It reacts to four
+# commands, so that the routes can be tried end to end:
+#   start / stop        the run status changes to Count / Stop
+#   retrieve a record   the "record ready" register is set
+#   erase the buffer    the record count drops to 0
+#
+# To use a real counter, set metoneAddress in a values file. The simulator
+# then stays switched off.
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: metone-sim
+spec:
+  protocol: modbus
+  autoStart: {{ not (hasKey .Values "metoneAddress") }}
+  config:
+    holdingRegisters:
+      # A.1 Identity. Text is two characters per register.
+      - {address: 0, registers: 15, string: "HACH ULTRA ANALYTICS"}
+      - {address: 15, registers: 10, string: "MET ONE 6015"}
+      - {address: 25, registers: 5, string: "SIM0001234"}
+      - {address: 30, registers: 4, string: "8801"}
+      - {address: 34, values: [2026, 782, 2027, 782]}   # calibrated 14 March 2026, due a year later
+      - {address: 38, values: [105, 100]}                 # firmware 1.05, hardware 1.00
+
+      # A.2 Configuration.
+      - {address: 100, value: 1}                          # slave address
+      - {address: 103, values: [1, 2, 0]}                 # auto mode, stopped, cycles: infinite
+      - {address: 106, values: [0, 256, 0, 0, 0, 10]}   # sample 00:01:00, hold 00:00:00, delay 00:00:10
+      - {address: 112, values: [2026, 3092, 9, 7680]}    # clock 2026-12-20 09:30:00 UTC
+      - {address: 120, value: 1}                          # active
+      - {address: 127, values: [70, 105, 108, 108, 105, 110, 103, 32, 108, 105, 110, 101, 32, 50, 0, 0]}   # "Filling line 2", one character per register
+      - {address: 143, values: [0, 0, 1, 60, 1]}          # concentration mode, cumulative, cfm, timeout 60 s, Modbus
+
+      # A.3 Size labels, in microns (stored here as float32).
+      - {address: 200, type: float32, value: 0.5}
+      - {address: 202, type: float32, value: 1.0}
+      - {address: 204, type: float32, value: 5.0}
+      - {address: 206, type: float32, value: 10.0}
+
+      # A.4 The latest sample.
+      - {address: 300, values: [2026, 3092, 9, 7424, 0, 256, 1]}   # taken 09:29:00, 1 minute, slave 1
+      - {address: 307, type: uint32, value: 2830}         # sample volume
+      - {address: 309, value: 0}                          # no alarms
+      - {address: 311, type: uint32, value: 3520}
+      - {address: 313, type: uint32, value: 1210}
+      - {address: 315, type: uint32, value: 29}
+      - {address: 317, type: uint32, value: 4}
+      - {address: 343, values: [1250, 215, 452, 1000]}    # calibration 1250 mV, 21.5 C, 45.2 % RH, 1.000 cfm
+      - {address: 353, values: [70, 105, 108, 108, 105, 110, 103, 32, 108, 105, 110, 101, 32, 50, 0, 0]}
+
+      # A.5 / A.6 Two buffered records; the one offered has alarms set.
+      - {address: 400, values: [2, 0, 0]}                 # records, (retrieve), ready
+      - {address: 500, values: [2026, 3092, 8, 3870, 0, 256, 1]}
+      - {address: 507, type: uint32, value: 2830}
+      - {address: 509, value: 322}                        # flow, count and channel 1 count alarms
+      - {address: 511, type: uint32, value: 125000}
+      - {address: 513, type: uint32, value: 8400}
+      - {address: 515, type: uint32, value: 310}
+      - {address: 517, type: uint32, value: 12}
+      - {address: 543, values: [1248, 65486, 448, 870]}   # 1248 mV, -5.0 C, 44.8 % RH, 0.870 cfm
+      - {address: 553, values: [70, 105, 108, 108, 105, 110, 103, 32, 108, 105, 110, 101, 32, 50, 0, 0]}
+
+      # A.7 Count bins and their alarm limits.
+      - {address: 600, value: 4}
+      - {address: 617, type: uint32, value: 100000}
+      - {address: 619, type: uint32, value: 10000}
+      - {address: 621, type: uint32, value: 0}
+      - {address: 623, type: uint32, value: 0}
+
+      # A.8 Diagnostics.
+      - {address: 706, values: [5012, 3305, 4998]}        # +5 V, +3.3 V, +5 VA in mV
+      - {address: 715, values: [1250, 62]}                # laser calibration mV, laser current mA
+      - {address: 724, value: 0}                          # no error
+
+      # A.11 Run status: 2 = Stop.
+      - {address: 1200, value: 2}
+
+    onWrite:
+      - {address: 104, value: 1, holdingRegisters: [{address: 1200, value: 3}]}   # run  -> Count
+      - {address: 104, value: 2, holdingRegisters: [{address: 1200, value: 2}]}   # stop -> Stop
+      - {address: 401, value: 1, holdingRegisters: [{address: 402, value: 1}]}    # retrieve -> ready
+      - {address: 403, value: 1, holdingRegisters: [{address: 400, values: [0, 0, 0]}]}   # erase

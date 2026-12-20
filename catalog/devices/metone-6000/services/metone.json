@@ -1,0 +1,617 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "MET ONE 6000 particle counter",
+  "version": "1.0.0"
+ },
+ "paths": {
+  "/metone/identity": {
+   "get": {
+    "summary": "Manufacturer, model, serial number, calibration dates, versions",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "identity"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/identity": {
+   "get": {
+    "summary": "Manufacturer, model, serial number, calibration dates, versions (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "identity"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/configuration": {
+   "get": {
+    "summary": "Sampling settings, clock, location, modes",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "configuration"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/configuration": {
+   "get": {
+    "summary": "Sampling settings, clock, location, modes (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "configuration"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/sample": {
+   "get": {
+    "summary": "The latest sample: counts per channel, alarms, flow, environment",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "sample"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/sample": {
+   "get": {
+    "summary": "The latest sample: counts per channel, alarms, flow, environment (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "sample"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/status": {
+   "get": {
+    "summary": "Run status and number of buffered records",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "status"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/status": {
+   "get": {
+    "summary": "Run status and number of buffered records (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "status"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/channels": {
+   "get": {
+    "summary": "Count bins, their size labels and alarm limits",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "channels"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/channels": {
+   "get": {
+    "summary": "Count bins, their size labels and alarm limits (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "channels"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/diagnostics": {
+   "get": {
+    "summary": "Supply voltages, laser values, error register",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "diagnostics"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/diagnostics": {
+   "get": {
+    "summary": "Supply voltages, laser values, error register (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "diagnostics"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/start": {
+   "post": {
+    "summary": "Start sampling",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "start"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/start": {
+   "post": {
+    "summary": "Start sampling (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "start"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/stop": {
+   "post": {
+    "summary": "Stop sampling",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "stop"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/stop": {
+   "post": {
+    "summary": "Stop sampling (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "stop"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/sampling": {
+   "post": {
+    "summary": "Set sample mode, cycles, periods or count mode",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "sampling"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/sampling": {
+   "post": {
+    "summary": "Set sample mode, cycles, periods or count mode (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "sampling"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/location": {
+   "post": {
+    "summary": "Set the location name",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "location"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/location": {
+   "post": {
+    "summary": "Set the location name (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "location"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/clock": {
+   "post": {
+    "summary": "Set the counter's clock (UTC)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "clock"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/clock": {
+   "post": {
+    "summary": "Set the counter's clock (UTC) (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "clock"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/channels/{channel}/alarm-limit": {
+   "post": {
+    "summary": "Set the count alarm limit of one channel",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "alarm-limit"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/channels/{channel}/alarm-limit": {
+   "post": {
+    "summary": "Set the count alarm limit of one channel (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "alarm-limit"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/save": {
+   "post": {
+    "summary": "Save all settings in the counter",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "save"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/save": {
+   "post": {
+    "summary": "Save all settings in the counter (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "save"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/records/next": {
+   "post": {
+    "summary": "Retrieve the next buffered sample record",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "next-record"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/records/next": {
+   "post": {
+    "summary": "Retrieve the next buffered sample record (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "next-record"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/records/erase": {
+   "post": {
+    "summary": "Erase the buffered records",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "erase-records"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/records/erase": {
+   "post": {
+    "summary": "Erase the buffered records (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "erase-records"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/registers": {
+   "get": {
+    "summary": "Read registers as they are",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "read-registers"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   },
+   "post": {
+    "summary": "Write one register",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "write-register"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  },
+  "/metone/{device}/registers": {
+   "get": {
+    "summary": "Read registers as they are (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "read-registers"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   },
+   "post": {
+    "summary": "Write one register (one named counter)",
+    "spec": {
+     "selector": {
+      "matchLabels": {
+       "package": "metone-6000",
+       "action": "write-register"
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "result"
+     }
+    }
+   }
+  }
+ }
+}

@@ -21,8 +21,14 @@ import (
 //	  - {address: 0, value: true}
 //	discreteInputs:
 //	  - {address: 3, values: [true, false, true]}
+//	onWrite:                       # react to a written holding register
+//	  - address: 104
+//	    value: 1                   # omit to react to any value
+//	    holdingRegisters:          # registers to set in answer, same forms
+//	      - {address: 1200, value: 3}
+//	    inputRegisters: [...]
 func modbusFromConfig(listen string, config map[string]interface{}) (Instance, error) {
-	if err := knownKeys(config, "transport", "inputRegisters", "holdingRegisters", "coils", "discreteInputs"); err != nil {
+	if err := knownKeys(config, "transport", "inputRegisters", "holdingRegisters", "coils", "discreteInputs", "onWrite"); err != nil {
 		return nil, err
 	}
 	transport, _ := config["transport"].(string)
@@ -74,6 +80,29 @@ func modbusFromConfig(listen string, config map[string]interface{}) (Instance, e
 				}
 			}
 		}
+		reactions, err := writeReactions(config)
+		if err != nil {
+			return err
+		}
+		if len(reactions) > 0 {
+			server.written = func(m *Modbus, address, value uint16) {
+				for _, reaction := range reactions {
+					if reaction.address != address || (reaction.value != nil && *reaction.value != value) {
+						continue
+					}
+					for _, set := range reaction.holding {
+						for offset, register := range set.registers {
+							m.holding[set.address+uint16(offset)] = register
+						}
+					}
+					for _, set := range reaction.input {
+						for offset, register := range set.registers {
+							m.input[set.address+uint16(offset)] = register
+						}
+					}
+				}
+			}
+		}
 		return nil
 	}
 	if err := fill(); err != nil {
@@ -81,6 +110,66 @@ func modbusFromConfig(listen string, config map[string]interface{}) (Instance, e
 		return nil, err
 	}
 	return server, nil
+}
+
+type registerSet struct {
+	address   uint16
+	registers []uint16
+}
+
+// A writeReaction sets registers when a client writes a holding register:
+// enough to stand in for a device that changes state on a command.
+type writeReaction struct {
+	address        uint16
+	value          *uint16 // nil: any value
+	holding, input []registerSet
+}
+
+func writeReactions(config map[string]interface{}) ([]writeReaction, error) {
+	entries, err := entryList(config, "onWrite")
+	if err != nil {
+		return nil, err
+	}
+	reactions := make([]writeReaction, 0, len(entries))
+	for index, entry := range entries {
+		where := fmt.Sprintf("onWrite[%d]", index)
+		if err := knownKeys(entry, "address", "value", "holdingRegisters", "inputRegisters"); err != nil {
+			return nil, fmt.Errorf("%s: %v", where, err)
+		}
+		reaction := writeReaction{}
+		if reaction.address, err = entryAddress(where, entry); err != nil {
+			return nil, err
+		}
+		if raw, given := entry["value"]; given && raw != nil {
+			number, isNumber := raw.(float64)
+			if !isNumber || number != math.Trunc(number) || number < math.MinInt16 || number > math.MaxUint16 {
+				return nil, fmt.Errorf("%s: value must be a whole number that fits in 16 bits", where)
+			}
+			value := uint16(int64(number))
+			reaction.value = &value
+		}
+		for _, table := range []struct {
+			key  string
+			sets *[]registerSet
+		}{{"holdingRegisters", &reaction.holding}, {"inputRegisters", &reaction.input}} {
+			sets, err := entryList(entry, table.key)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %v", where, err)
+			}
+			for _, set := range sets {
+				address, registers, err := registerEntry(where+"."+table.key, set)
+				if err != nil {
+					return nil, err
+				}
+				*table.sets = append(*table.sets, registerSet{address, registers})
+			}
+		}
+		if len(reaction.holding)+len(reaction.input) == 0 {
+			return nil, fmt.Errorf("%s: give holdingRegisters or inputRegisters to set", where)
+		}
+		reactions = append(reactions, reaction)
+	}
+	return reactions, nil
 }
 
 func entryList(config map[string]interface{}, key string) ([]map[string]interface{}, error) {

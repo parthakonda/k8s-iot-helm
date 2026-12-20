@@ -149,6 +149,12 @@ func (r *run) render() (map[string]interface{}, error) {
 			}
 			return r.validatedCall(fragment.Kind, fragment.Spec)
 		},
+		// reject refuses a request that each input passed on its own but
+		// that makes no sense as a whole; the caller gets a 400:
+		//   {{ if not $written }}{{ reject "give at least one setting" }}{{ end }}
+		"reject": func(message string) (string, error) {
+			return "", &InputError{Message: message}
+		},
 	})
 
 	device := map[string]interface{}{}
@@ -173,7 +179,10 @@ func (r *run) render() (map[string]interface{}, error) {
 		var deviceErr *pistons.DeviceError
 		var callErr *pistons.CallError
 		var manifestErr *ManifestError
+		var inputErr *InputError
 		switch {
+		case errors.As(err, &inputErr):
+			return nil, inputErr
 		case errors.As(err, &deviceErr):
 			return nil, deviceErr
 		case errors.As(err, &callErr):

@@ -113,6 +113,23 @@ protocol also has `Action`, see below.
 A reference to something that does not exist is an error, not an empty
 string. Use `Read` for optional values: `{{ Read .Data "volume" 0 }}`.
 
+Besides [sprig](https://masterminds.github.io/sprig/)'s functions there
+are a few for device work:
+
+| Function | Use |
+|---|---|
+| `Read map "key" default` | an optional value |
+| `timeToInt "HH:MM:SS"` | seconds |
+| `regU32 $r 11`, `regF32 $r 11` | a 32-bit number or float from a list of registers (read with `type: raw`), starting at item 11. A third argument `"CDAB"` takes the low half first |
+| `regText $r 0 15` | text, two characters per register, up to the first NUL |
+| `regUTF16 $r 27 16`, `toUTF16 "name" 16` | text with one 16-bit character per register, and back |
+| `regHi $v`, `regLo $v`, `regBit $v 3` | the upper byte, the lower byte, one bit of a register |
+| `pause "200ms"` | wait between two device calls (at most 10 s) |
+| `reject "message"` | refuse the request with a 400, for a check that the declared inputs cannot express |
+
+[catalog/devices/metone-6000](../catalog/devices/metone-6000) uses all of
+them: it reads a block of registers once and takes it apart.
+
 When you put text into YAML, pipe it through `toJson` (or `quote`) so that
 characters like `:` and `#` cannot break the document:
 
@@ -293,6 +310,8 @@ spec:
       - {address: 222, type: uint32, value: 283}
     coils:
       - {address: 0, value: true}
+    onWrite:                   # react when a holding register is written
+      - {address: 104, value: 1, holdingRegisters: [{address: 1200, value: 3}]}
 ```
 
 Simulators start before the Devices are read, so a Device can point at one
@@ -312,7 +331,7 @@ Or fall back to the simulator only when no real address is configured:
 
 | `protocol` | `config` |
 |---|---|
-| `modbus` | `transport` (`tcp` or `rtu-over-tcp`), `inputRegisters`, `holdingRegisters` (entries with `address` and `values`, or `string` + `registers`, or `value` + `type`), `coils`, `discreteInputs` (entries with `address` and `value` or `values`) |
+| `modbus` | `transport` (`tcp` or `rtu-over-tcp`), `inputRegisters`, `holdingRegisters` (entries with `address` and `values`, or `string` + `registers`, or `value` + `type`), `coils`, `discreteInputs` (entries with `address` and `value` or `values`), `onWrite` (entries with the written `address`, optionally its `value`, and the `holdingRegisters` / `inputRegisters` to set in answer) |
 | `telnet`, `scpi`, `line` | `replies` (command → reply), `patterns` (list of `match` regular expression and `reply`, where `$1` is the first group), `default` (reply to anything else; omit to stay silent) |
 | `http` | `routes`: list of `method`, `path`, `status`, and `json` or `text` |
 | from a simulator package | whatever that simulator documents (see [sdk.md](sdk.md)) |

@@ -47,7 +47,7 @@ func checkRegisterType(valueType, byteOrder string, quantity int) error {
 
 // decodeRegisters turns the raw bytes of a register read into a value.
 //
-//	string   the bytes as text, without trailing NULs and spaces
+//	string   the bytes as text, up to the first NUL, without trailing spaces
 //	raw      the registers as a list of unsigned 16-bit numbers
 //	number   all registers (up to 4) as one big-endian unsigned number
 //	uint16, int16, uint32, int32, float32, uint64, int64, float64
@@ -59,7 +59,13 @@ func decodeRegisters(raw []byte, valueType, byteOrder string) (interface{}, erro
 	}
 	switch valueType {
 	case "string":
-		return strings.TrimRight(string(raw), "\x00 "), nil
+		// Text ends at the first NUL, as devices pad (and sometimes leave
+		// stale bytes behind) after it.
+		text := string(raw)
+		if end := strings.IndexByte(text, 0); end >= 0 {
+			text = text[:end]
+		}
+		return strings.TrimRight(text, " "), nil
 	case "raw":
 		registers := make([]uint16, len(raw)/2)
 		for i := range registers {

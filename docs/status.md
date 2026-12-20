@@ -45,6 +45,13 @@ came from the original project; register addresses and commands are
 unchanged, but please check them against the real devices before relying
 on them.
 
+**MET ONE 6000 particle counter** (`catalog/devices/metone-6000`): written
+from the register map in the manufacturer's manual and checked against a
+simulator written from the same map, over Modbus TCP, RTU over TCP and RTU
+on a pseudo-terminal. **Not run against a real counter.** The manual leaves
+some encodings open; the package's README lists each assumption and how to
+check it. The MET ONE 3400 is not covered.
+
 ## Not built yet
 
 **Protocols.** These were asked for and are not done:

@@ -1,0 +1,31 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-identity
+  labels:
+    package: metone-6000
+    action: identity
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+spec:
+  {{- /* Which Modbus table the counter answers from, and which half of a
+         32-bit value comes first: see "Settings" in the package README. */}}
+  {{- $read := ternary "ReadInputRegister" "ReadHoldingRegister" (eq (Read .Values "metoneReadWith" "holding") "input") }}
+  {{- $r := render $read (dict "start" 0 "quantity" 40 "type" "raw") }}
+  {{- /* 100 means version 1.00; 1 to 26 mean the older revisions A to Z. */}}
+  {{- $firmware := int (index $r 38) }}
+  {{- $hardware := int (index $r 39) }}
+  return:
+    manufacturer: {{ regText $r 0 15 | toJson }}
+    model: {{ regText $r 15 10 | toJson }}
+    serialNumber: {{ regText $r 25 5 | toJson }}
+    sensorId: {{ regText $r 30 4 | toJson }}
+    lastCalibration: {{ printf "%04d-%02d-%02d" (index $r 34) (regHi (index $r 35)) (regLo (index $r 35)) | quote }}
+    calibrationDue: {{ printf "%04d-%02d-%02d" (index $r 36) (regHi (index $r 37)) (regLo (index $r 37)) | quote }}
+    {{- if and (ge $firmware 1) (le $firmware 26) }}
+    firmwareVersion: {{ printf "revision %c" (add 64 $firmware) | quote }}
+    {{- else }}
+    firmwareVersion: {{ printf "%d.%02d" (div $firmware 100) (mod $firmware 100) | quote }}
+    {{- end }}
+    hardwareVersion: {{ printf "%d.%02d" (div $hardware 100) (mod $hardware 100) | quote }}

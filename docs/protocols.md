@@ -35,7 +35,7 @@ Device `address`: `host:port`, or the serial port for the serial transports.
 | `slaveId` | `1` | unit id, 0-255 |
 | `timeout` | `5s` | connect and read |
 | `idleTimeout` | `60s` | close the link after this long without traffic |
-| `baudRate`, `dataBits`, `parity`, `stopBits` | `19200`, `8`, `E`, `1` | serial line; parity is `N`, `E` or `O` |
+| `baudRate`, `dataBits`, `parity`, `stopBits` | `19200`, `8`, `E`, `1` | serial line; parity is `none`, `even` or `odd` (`N`, `E`, `O` also work) |
 
 | Kind | Spec | Returns |
 |---|---|---|

@@ -28,6 +28,15 @@ func serialSettings(options map[string]interface{}, defaultBaudRate int, default
 	if line.stopBits, err = optInt(options, "stopBits", 1, 1, 2); err != nil {
 		return line, err
 	}
+	// YAML reads a bare N as "false" (and Y as "true"), so "parity: N"
+	// arrives here as a boolean. false can only have meant no parity.
+	if written, isBool := options["parity"].(bool); isBool {
+		if written {
+			return line, fmt.Errorf("option \"parity\" must be none, even or odd; YAML read what was written as \"true\"")
+		}
+		line.parity = "N"
+		return line, nil
+	}
 	parity, err := optString(options, "parity", defaultParity)
 	if err != nil {
 		return line, err
@@ -40,7 +49,7 @@ func serialSettings(options map[string]interface{}, defaultBaudRate int, default
 	case "o", "odd":
 		line.parity = "O"
 	default:
-		return line, fmt.Errorf("option \"parity\" must be N, E or O (none, even, odd); got %q", parity)
+		return line, fmt.Errorf("option \"parity\" must be none, even or odd (or N, E, O); got %q", parity)
 	}
 	return line, nil
 }

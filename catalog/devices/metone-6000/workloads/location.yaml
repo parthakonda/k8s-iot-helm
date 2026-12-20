@@ -1,0 +1,19 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-location
+  labels:
+    package: metone-6000
+    action: location
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+inputs:
+  data:
+    name: {type: string, minLength: 1, maxLength: 16, required: true}
+spec:
+  steps:
+    - name: Location name
+      {{- /* One 16-bit character per register, padded with zeros. */}}
+      {{- include "WriteRegisters" (dict "start" 127 "data" (toUTF16 .Data.name 16)) | nindent 6 }}
+  return: {{ .Data.name | toJson }}

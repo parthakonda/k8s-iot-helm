@@ -1,0 +1,24 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-status
+  labels:
+    package: metone-6000
+    action: status
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+spec:
+  {{- /* Which Modbus table the counter answers from, and which half of a
+         32-bit value comes first: see "Settings" in the package README. */}}
+  {{- $read := ternary "ReadInputRegister" "ReadHoldingRegister" (eq (Read .Values "metoneReadWith" "holding") "input") }}
+  {{- $run := int (render $read (dict "start" 1200 "type" "uint16")) }}
+  {{- $states := list "delay" "start" "stop" "count" "hold" }}
+  return:
+    {{- if lt $run (len $states) }}
+    state: {{ index $states $run }}
+    {{- else }}
+    state: "unknown ({{ $run }})"
+    {{- end }}
+    sampling: {{ and (ne $run 2) (lt $run (len $states)) }}
+    bufferedRecords: {{ render $read (dict "start" 400 "type" "uint16") }}

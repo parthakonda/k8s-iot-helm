@@ -22,8 +22,9 @@ Building snmp
 Building websocket
 Building edge-manager
 Packing lasair-counter
+Packing metone-6000
 Packing sics-balance
-store/index.json: 9 archive(s), not signed
+store/index.json: 10 archive(s), not signed
 ```
 
 It compiles every driver and app in the repository for your machine and
@@ -53,6 +54,7 @@ coap-driver                  0.1.0      driver     Talk to constrained devices o
 edge-manager                 0.1.0      app        One page over many agents - which are reachable, which devices are down, which jobs fail - with a reload button per tenant.
 kafka-driver                 0.1.0      driver     Produce device data to Apache Kafka topics, and consume topics to drive jobs.
 lasair-counter               1.0.0      device     Particle counter over Modbus TCP - device info, sampling control and raw register access. Brings a simulator, so it runs without hardware.
+metone-6000                  1.0.0      device     MET ONE 6000 series remote air particle counter over Modbus TCP or RTU - identity, live and buffered samples, alarms, sampling control. Brings a simulator, so it runs without hardware. Not yet checked on a real counter.
 mqtt-driver                  1.0.0      driver     Publish to and subscribe from MQTT brokers. Also the way to reach Zigbee, Z-Wave and LoRaWAN devices, through their MQTT gateways.
 opcua-driver                 0.1.0      driver     Read, write and subscribe to nodes on OPC UA servers - the common language of modern industrial equipment. This version connects without message security.
 sics-balance                 1.0.0      device     Laboratory balance speaking the SICS command set over TCP - weight, identification, display text. Brings a simulator, so it runs without hardware.

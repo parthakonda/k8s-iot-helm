@@ -15,6 +15,7 @@ func TestDecodeRegisters(t *testing.T) {
 		want      interface{}
 	}{
 		{"text is trimmed", []byte("SN12\x00\x00"), "string", "ABCD", "SN12"},
+		{"text ends at the first NUL", []byte("6015\x00\x00XY"), "string", "ABCD", "6015"},
 		{"raw registers", []byte{0x00, 0x01, 0xFF, 0xFF}, "raw", "ABCD", []uint16{1, 65535}},
 		{"number, one register", []byte{0x07, 0xE9}, "number", "ABCD", uint64(2025)},
 		{"number, two registers", []byte{0x00, 0x01, 0x00, 0x00}, "number", "ABCD", uint64(65536)},
@@ -88,6 +89,25 @@ func TestRegisterValue(t *testing.T) {
 	for _, input := range []interface{}{float64(65536), float64(-32769), "12", nil, true} {
 		if _, err := registerValue(input); err == nil {
 			t.Errorf("registerValue(%#v) should fail", input)
+		}
+	}
+}
+
+// YAML turns a bare N into false, so "parity: N" reaches the driver as a
+// boolean. It must still mean: no parity.
+func TestSerialParityAsYAMLReadsIt(t *testing.T) {
+	for written, want := range map[interface{}]string{false: "N", "N": "N", "none": "N", "even": "E", "O": "O"} {
+		line, err := serialSettings(map[string]interface{}{"parity": written}, 19200, "E")
+		if err != nil || line.parity != want {
+			t.Errorf("parity %v: got %q, %v; want %q", written, line.parity, err, want)
+		}
+	}
+	if line, _ := serialSettings(map[string]interface{}{}, 19200, "E"); line.parity != "E" {
+		t.Errorf("default parity: %q", line.parity)
+	}
+	for _, written := range []interface{}{true, "mark"} {
+		if _, err := serialSettings(map[string]interface{}{"parity": written}, 19200, "E"); err == nil {
+			t.Errorf("parity %v should be rejected", written)
 		}
 	}
 }

@@ -1,0 +1,23 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-read-registers
+  labels:
+    package: metone-6000
+    action: read-registers
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+inputs:
+  params:
+    address: {type: integer, minimum: 0, maximum: 65535, required: true}
+    count:   {type: integer, minimum: 1, maximum: 125, default: 1}
+    type:
+      enum: [string, raw, number, uint16, int16, uint32, int32, float32, uint64, int64, float64]
+      default: raw
+    byteOrder: {enum: [ABCD, CDAB, BADC, DCBA], default: ABCD}
+    table: {enum: [holding, input]}     # default: the metoneReadWith setting
+spec:
+  {{- $table := Read .Params "table" (Read .Values "metoneReadWith" "holding") }}
+  {{- $read := ternary "ReadInputRegister" "ReadHoldingRegister" (eq $table "input") }}
+  return: {{ render $read (dict "start" .Params.address "quantity" .Params.count "type" .Params.type "byteOrder" .Params.byteOrder) | toJson }}

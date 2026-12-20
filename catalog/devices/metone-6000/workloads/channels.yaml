@@ -1,0 +1,32 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-channels
+  labels:
+    package: metone-6000
+    action: channels
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+spec:
+  {{- /* Which Modbus table the counter answers from, and which half of a
+         32-bit value comes first: see "Settings" in the package README. */}}
+  {{- $read := ternary "ReadInputRegister" "ReadHoldingRegister" (eq (Read .Values "metoneReadWith" "holding") "input") }}
+  {{- $order := Read .Values "metoneWordOrder" "ABCD" }}
+  {{- $bins := int (render $read (dict "start" 600 "type" "uint16")) }}
+  {{- $labels := render $read (dict "start" 200 "quantity" 8 "type" "raw") }}
+  {{- $limits := render $read (dict "start" 617 "quantity" 8 "type" "raw") }}
+  return:
+    bins: {{ $bins }}
+    channels:
+      {{- range $i := until 4 }}
+      - channel: {{ add $i 1 }}
+        inUse: {{ lt $i $bins }}
+        alarmLimit: {{ regU32 $limits (mul $i 2) $order }}
+        {{- /* The manual gives the size label as four bytes for 0.001 to 999
+               microns, without saying how they are encoded: both readings. */}}
+        sizeLabel:
+          registers: {{ list (index $labels (mul $i 2)) (index $labels (add (mul $i 2) 1)) | toJson }}
+          asFloat: {{ regF32 $labels (mul $i 2) $order }}
+          asThousandths: {{ divf (regU32 $labels (mul $i 2) $order) 1000.0 }}
+      {{- end }}

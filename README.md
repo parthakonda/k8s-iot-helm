@@ -57,6 +57,9 @@ mkdir demo && cd demo
 ../iot_engine/iot_engine store install sics-balance
 ```
 
+(There is also `metone-6000`, a MET ONE 6000 series particle counter: see
+[its page](catalog/devices/metone-6000/README.md).)
+
 ```bash
 IOT_ADMIN_TOKEN=demo ../iot_engine/iot_engine
 ```

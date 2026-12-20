@@ -1,0 +1,23 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-diagnostics
+  labels:
+    package: metone-6000
+    action: diagnostics
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+spec:
+  {{- /* Which Modbus table the counter answers from, and which half of a
+         32-bit value comes first: see "Settings" in the package README. */}}
+  {{- $read := ternary "ReadInputRegister" "ReadHoldingRegister" (eq (Read .Values "metoneReadWith" "holding") "input") }}
+  {{- $r := render $read (dict "start" 706 "quantity" 19 "type" "raw") }}
+  return:
+    supply5VoltMillivolts: {{ index $r 0 }}
+    supply3V3Millivolts: {{ index $r 1 }}
+    analog5VoltMillivolts: {{ index $r 2 }}
+    laserCalibrationMillivolts: {{ index $r 9 }}
+    laserCurrentMilliamps: {{ index $r 10 }}
+    errorRegister: {{ index $r 18 }}
+    healthy: {{ eq (int (index $r 18)) 0 }}

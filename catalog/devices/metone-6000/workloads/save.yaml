@@ -1,0 +1,15 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-save
+  labels:
+    package: metone-6000
+    action: save
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+spec:
+  steps:
+    - name: Save all settings
+      {{- include "WriteRegister" (dict "start" 1103 "data" 1) | nindent 6 }}
+  return: saved

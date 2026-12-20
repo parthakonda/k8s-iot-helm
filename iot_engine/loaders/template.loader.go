@@ -12,7 +12,7 @@ import (
 // LoadTemplates parses the reusable template blocks ({{ define "..." }})
 // under fsys into one library that every workload can include.
 //
-// "include" and "render" need the request they run in, so here they are
+// "include", "render" and "reject" need the request they run in, so here they are
 // only placeholders; the engine swaps in the real ones for each request.
 func LoadTemplates(fsys fs.FS, functions template.FuncMap) (*template.Template, error) {
 	if functions == nil {
@@ -24,6 +24,9 @@ func LoadTemplates(fsys fs.FS, functions template.FuncMap) (*template.Template, 
 		},
 		"render": func(string, interface{}) (interface{}, error) {
 			return nil, fmt.Errorf("render is only available while a workload is rendered")
+		},
+		"reject": func(string) (string, error) {
+			return "", fmt.Errorf("reject is only available while a workload is rendered")
 		},
 	}
 	library := template.New("library").Option("missingkey=error").Funcs(functions).Funcs(placeholders)

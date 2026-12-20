@@ -23,6 +23,9 @@ type Modbus struct {
 	input   map[uint16]uint16
 	holding map[uint16]uint16
 	conns   map[net.Conn]bool
+	// written is called, with the lock held, after a client has written a
+	// holding register, so a simulator can react the way the device would.
+	written func(m *Modbus, address, value uint16)
 }
 
 func newModbus() *Modbus {
@@ -302,6 +305,9 @@ func (m *Modbus) respond(request []byte) []byte {
 		return request[:5]
 	case 6: // write single register
 		m.holding[address] = value
+		if m.written != nil {
+			m.written(m, address, value)
+		}
 		return request[:5]
 	case 15: // write multiple coils
 		if len(request) < 6 || int(request[5]) != (int(value)+7)/8 || len(request) != 6+int(request[5]) {
@@ -317,6 +323,11 @@ func (m *Modbus) respond(request []byte) []byte {
 		}
 		for i := 0; i < int(value); i++ {
 			m.holding[address+uint16(i)] = binary.BigEndian.Uint16(request[6+2*i:])
+		}
+		if m.written != nil {
+			for i := 0; i < int(value); i++ {
+				m.written(m, address+uint16(i), binary.BigEndian.Uint16(request[6+2*i:]))
+			}
 		}
 		return request[:5]
 	}

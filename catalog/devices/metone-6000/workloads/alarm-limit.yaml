@@ -1,0 +1,23 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-alarm-limit
+  labels:
+    package: metone-6000
+    action: alarm-limit
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+inputs:
+  params:
+    channel: {type: integer, minimum: 1, maximum: 4, required: true}
+  data:
+    count: {type: integer, minimum: 0, maximum: 4294967295, required: true}
+spec:
+  {{- $order := Read .Values "metoneWordOrder" "ABCD" }}
+  steps:
+    - name: Count alarm limit of channel {{ .Params.channel }}
+      {{- include "WriteRegisters" (dict "start" (add 615 (mul 2 .Params.channel)) "data" .Data.count "type" "uint32" "byteOrder" $order) | nindent 6 }}
+  return:
+    channel: {{ .Params.channel }}
+    alarmLimit: {{ .Data.count }}

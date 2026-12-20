@@ -1,0 +1,17 @@
+apiVersion: modbus.iot.phz/v1
+kind: WriteRegister
+metadata:
+  name: metone-write-register
+  labels:
+    package: metone-6000
+    action: write-register
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+inputs:
+  data:
+    address: {type: integer, minimum: 0, maximum: 65535, required: true}
+    value:   {type: integer, minimum: 0, maximum: 65535, required: true}
+spec:
+  start: {{ .Data.address }}
+  data: {{ .Data.value }}

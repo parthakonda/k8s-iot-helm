@@ -1,0 +1,31 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: metone-configuration
+  labels:
+    package: metone-6000
+    action: configuration
+deviceSelector:
+  matchLabels:
+    model: metone-6000
+spec:
+  {{- /* Which Modbus table the counter answers from, and which half of a
+         32-bit value comes first: see "Settings" in the package README. */}}
+  {{- $read := ternary "ReadInputRegister" "ReadHoldingRegister" (eq (Read .Values "metoneReadWith" "holding") "input") }}
+  {{- $r := render $read (dict "start" 100 "quantity" 48 "type" "raw") }}
+  return:
+    slaveAddress: {{ index $r 0 }}
+    sampleMode: {{ index (dict "1" "auto" "2" "manual") (toString (index $r 3)) | default (printf "unknown (%d)" (index $r 3)) | quote }}
+    sampleControl: {{ index (dict "1" "run" "2" "stop") (toString (index $r 4)) | default (printf "unknown (%d)" (index $r 4)) | quote }}
+    sampleCycles: {{ index $r 5 }}   # 0 means: keep sampling
+    samplePeriod: {{ printf "%02d:%02d:%02d" (index $r 6) (regHi (index $r 7)) (regLo (index $r 7)) | quote }}
+    holdPeriod: {{ printf "%02d:%02d:%02d" (index $r 8) (regHi (index $r 9)) (regLo (index $r 9)) | quote }}
+    delayPeriod: {{ printf "%02d:%02d:%02d" (index $r 10) (regHi (index $r 11)) (regLo (index $r 11)) | quote }}
+    clock: {{ printf "%04d-%02d-%02dT%02d:%02d:%02dZ" (index $r 12) (regHi (index $r 13)) (regLo (index $r 13)) (index $r 14) (regHi (index $r 15)) (regLo (index $r 15)) | quote }}
+    active: {{ eq (int (index $r 20)) 1 }}
+    location: {{ regUTF16 $r 27 16 | toJson }}
+    countMode: {{ index (dict "0" "cumulative" "1" "differential") (toString (index $r 44)) | default (printf "unknown (%d)" (index $r 44)) | quote }}
+    flowUnits: {{ index (dict "0" "Lpm" "1" "cfm") (toString (index $r 45)) | default (printf "unknown (%d)" (index $r 45)) | quote }}
+    communicationTimeoutSeconds: {{ index $r 46 }}
+    protocol: {{ index (dict "0" "FX" "1" "Modbus") (toString (index $r 47)) | default (printf "unknown (%d)" (index $r 47)) | quote }}
+    concentrationModeRegister: {{ index $r 43 }}

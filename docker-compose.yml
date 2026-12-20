@@ -1,0 +1,118 @@
+# The whole suite on one machine:
+#
+#   store          http://localhost:8791   drivers, device packages and apps to install
+#   agent          http://localhost:8790   an agent; it installs its drivers and device
+#                                          packages from the store when it starts
+#   agent-tenants  http://localhost:8795   a second agent, with two tenants and API keys
+#   edge-manager   http://localhost:8792   both agents on one page
+#   prometheus     http://localhost:9090   optional: docker compose --profile metrics up
+#
+# First:   cp .env.example .env   and set the two tokens in it.
+# Then:    docker compose up --build
+#
+# docs/docker.md explains each part and how to run your own manifests.
+
+name: iot-suite
+
+x-suite: &suite
+  image: iot-suite:local
+  build: .
+  restart: unless-stopped
+  init: true
+
+services:
+  store:
+    <<: *suite
+    command: ["store"]
+    ports:
+      - "${IOT_BIND:-127.0.0.1}:8791:8791"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8791/index.json"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  agent:
+    <<: *suite
+    command: ["agent"]
+    environment:
+      IOT_ADMIN_TOKEN: ${IOT_ADMIN_TOKEN:?copy .env.example to .env and set IOT_ADMIN_TOKEN}
+      IOT_STORE: http://store:8791
+      # What this agent fetches from the store at start. Empty: nothing.
+      IOT_INSTALL: ${IOT_INSTALL-metone-6000 lasair-counter sics-balance mqtt-driver snmp-driver opcua-driver coap-driver kafka-driver websocket-driver}
+      GIN_MODE: release
+    volumes:
+      # The manifest folder. IOT_SITE=./my-site runs your own folder instead.
+      - ${IOT_SITE:-agent-site}:/site
+      - agent-data:/data
+    ports:
+      - "${IOT_BIND:-127.0.0.1}:8790:8790"
+    depends_on:
+      store:
+        condition: service_healthy
+    healthcheck: &agent-health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8790/-/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    # A counter or balance on a serial adapter:
+    # devices:
+    #   - /dev/ttyUSB0:/dev/ttyUSB0
+    # group_add: [dialout]
+
+  agent-tenants:
+    <<: *suite
+    command: ["agent", "-tenants", "/opt/iot/examples/04-tenants/tenants"]
+    environment:
+      IOT_ADMIN_TOKEN: ${IOT_ADMIN_TOKEN:?copy .env.example to .env and set IOT_ADMIN_TOKEN}
+      GIN_MODE: release
+    volumes:
+      - tenants-data:/data
+    ports:
+      - "${IOT_BIND:-127.0.0.1}:8795:8790"
+    healthcheck: *agent-health
+
+  edge-manager:
+    <<: *suite
+    command: ["edge-manager"]
+    environment:
+      IOT_ADMIN_TOKEN: ${IOT_ADMIN_TOKEN:?copy .env.example to .env and set IOT_ADMIN_TOKEN}
+      EDGE_MANAGER_TOKEN: ${EDGE_MANAGER_TOKEN:?copy .env.example to .env and set EDGE_MANAGER_TOKEN}
+      EDGE_MANAGER_AGENTS: agent=http://agent:8790 agent-tenants=http://agent-tenants:8790
+    ports:
+      - "${IOT_BIND:-127.0.0.1}:8792:8792"
+    depends_on:
+      agent:
+        condition: service_healthy
+      agent-tenants:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8792/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  prometheus:
+    profiles: [metrics]
+    image: prom/prometheus:v3.1.0
+    restart: unless-stopped
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    secrets:
+      - iot_admin_token
+    ports:
+      - "${IOT_BIND:-127.0.0.1}:9090:9090"
+    depends_on:
+      agent:
+        condition: service_healthy
+
+secrets:
+  iot_admin_token:
+    environment: IOT_ADMIN_TOKEN
+
+volumes:
+  agent-site:
+  agent-data:
+  tenants-data:
+  prometheus-data:

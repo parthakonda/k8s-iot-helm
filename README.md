@@ -32,6 +32,9 @@ The ideas are borrowed from Kubernetes and Helm:
 
 ## Try it in three minutes (no hardware needed)
 
+With Docker, one command starts the whole suite - store, two agents, edge
+manager: see [docs/docker.md](docs/docker.md). Without Docker, read on.
+
 You need Go 1.23 or newer.
 
 ```bash
@@ -132,6 +135,7 @@ plugins/       drivers built with the SDK: mqtt, snmp, opcua, coap, kafka, webso
 apps/          programs that run next to agents: edge-manager
 catalog/       device packages for the store
 scripts/       build-store.sh
+Dockerfile, docker-compose.yml, docker/   the whole suite in containers
 examples/      a runnable example, with instructions, for every feature and protocol
 docs/          guides and screenshots
 ```

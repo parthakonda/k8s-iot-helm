@@ -1,0 +1,11 @@
+.git
+.env
+*.key
+store
+installed
+my-site
+docs/screenshots
+iot_engine/iot_engine
+apps/edge-manager/edge-manager
+**/inventory.db
+**/agents.json

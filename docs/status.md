@@ -19,6 +19,7 @@ server or broker was used, it says so.
 | Go SDK, Python SDK, `new` scaffolding | working | the tests generate, build, package, install and run a Go driver, a Python driver, a simulator and a device package |
 | Store: packages, signed index, server, install | working | tests for signing, tampering, unsafe archives, publishing; the full flow was also run by hand with the built binaries. The store's web page was checked in a real browser for the screenshots, but has no automated browser test |
 | edge-manager app | first version | tests against fake agents, and run against two real agents for the screenshots. It watches and reloads; it does not push manifests or packages |
+| Docker image and Compose file | working | built and started with Docker 29 / Compose 5 on Linux amd64: every service healthy, packages installed from the store, metrics profile, own manifest folder, signed store. **Not checked** on arm64 or Docker Desktop; see [docker.md](docker.md) |
 | Examples | 16 | the seven that need no server are run by the tests, which check the answers shown in their pages; the plugin-protocol ones are loaded by the tests and were run by hand against mosquitto, snmpd, an asyncua server, libcoap and a WebSocket server. **The Kafka example was not run** (no broker) |
 
 ## Drivers

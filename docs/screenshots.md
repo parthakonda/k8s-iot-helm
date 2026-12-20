@@ -94,3 +94,20 @@ The package's automated tests: over Modbus TCP, with the alternative
 settings, and over Modbus RTU on a simulated serial line.
 
 ![The package tests passing](screenshots/metone-tests.png)
+
+## The suite under Docker Compose
+
+`docker compose up` as [docker.md](docker.md) describes. The first picture
+is the output of the commands shown, drawn as an image; the other two are
+browser pages.
+
+![The services running, and three calls](screenshots/compose-running.png)
+
+The agent, with the six plugin drivers and three device packages it
+installed from the store when it started:
+
+![The agent's dashboard under Compose](screenshots/compose-agent.png)
+
+The edge manager with both agents:
+
+![The edge manager under Compose](screenshots/compose-edge-manager.png)

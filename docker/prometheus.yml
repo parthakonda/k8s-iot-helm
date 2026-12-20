@@ -1,0 +1,12 @@
+# Scrapes the agents' metrics. They are behind the admin token, which
+# docker-compose.yml hands over as a secret.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: iot-agent
+    metrics_path: /-/metrics
+    authorization:
+      credentials_file: /run/secrets/iot_admin_token
+    static_configs:
+      - targets: ["agent:8790", "agent-tenants:8790"]

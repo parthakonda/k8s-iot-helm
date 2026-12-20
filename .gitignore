@@ -7,3 +7,5 @@
 /apps/edge-manager/edge-manager
 inventory.db
 agents.json
+# settings for docker compose (tokens)
+/.env

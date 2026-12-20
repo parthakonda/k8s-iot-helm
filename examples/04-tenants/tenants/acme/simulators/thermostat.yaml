@@ -1,0 +1,11 @@
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: thermostat-sim
+spec:
+  protocol: telnet
+  config:
+    replies:
+      "ID?": "ACME-THERMO-1"
+      "TEMP?": "21.5"
+    default: "ERR unknown command"

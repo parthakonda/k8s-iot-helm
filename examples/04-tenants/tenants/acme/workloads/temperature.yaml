@@ -1,0 +1,13 @@
+apiVersion: telnet.iot.phz/v1
+kind: Read
+metadata:
+  name: thermostat-temperature
+  labels:
+    app: thermostat
+    action: temperature
+deviceSelector:
+  matchLabels:
+    model: thermo-200
+spec:
+  command:
+    value: "TEMP?"

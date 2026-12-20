@@ -1,0 +1,13 @@
+apiVersion: kafka.iot.phz/v1
+kind: Produce
+metadata:
+  name: produce-level
+  labels: {app: kafka, action: produce-level}
+deviceSelector:
+  matchLabels: {role: kafka}
+spec:
+  topic: tank-levels
+  key: {{ .Data.device | toJson }}          # one tank's readings stay in order
+  value:
+    tank: {{ .Data.device | toJson }}
+    levelPercent: {{ .Data.output | toJson }}

@@ -1,0 +1,23 @@
+# Devices -> Kafka.
+apiVersion: iot.phz/v1
+kind: Job
+metadata:
+  name: levels-to-kafka
+spec:
+  trigger:
+    every: 5s
+  pipeline:
+    - selector: {matchLabels: {app: tank, action: level}}
+    - selector: {matchLabels: {app: kafka, action: produce-level}}
+---
+# Kafka -> somewhere else.
+apiVersion: iot.phz/v1
+kind: Job
+metadata:
+  name: kafka-to-collector
+spec:
+  trigger:
+    subscribe:
+      selector: {matchLabels: {app: kafka, action: consume-levels}}
+  pipeline:
+    - selector: {matchLabels: {app: collector, action: store-reading}}

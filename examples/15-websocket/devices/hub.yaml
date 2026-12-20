@@ -1,0 +1,10 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: hub-01
+spec:
+  protocol: websocket
+  address: {{ .Values.websocketDevice | quote }}
+  options:
+    path: /
+    timeout: 3s

@@ -1,0 +1,11 @@
+apiVersion: kafka.iot.phz/v1
+kind: Consume
+metadata:
+  name: consume-levels
+  labels: {app: kafka, action: consume-levels}
+deviceSelector:
+  matchLabels: {role: kafka}
+spec:
+  topic: tank-levels
+  group: iot-agent-example                  # Kafka remembers how far the group has read
+  startFrom: earliest

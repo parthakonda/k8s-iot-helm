@@ -1,0 +1,9 @@
+{
+  "openapi": "3.0.0",
+  "info": {"title": "SNMP example", "version": "1.0.0"},
+  "paths": {
+    "/snmp/system": {"get": {"spec": {"selector": {"matchLabels": {"app": "snmp", "action": "system"}}}}},
+    "/snmp/get":    {"get": {"spec": {"selector": {"matchLabels": {"app": "snmp", "action": "get"}}}}},
+    "/snmp/walk":   {"get": {"spec": {"selector": {"matchLabels": {"app": "snmp", "action": "walk"}}}}}
+  }
+}

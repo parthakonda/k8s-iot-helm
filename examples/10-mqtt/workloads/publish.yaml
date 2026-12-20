@@ -1,0 +1,13 @@
+# Publishes whatever the step before it read.
+apiVersion: mqtt.iot.phz/v1
+kind: Publish
+metadata:
+  name: publish-temperature
+  labels: {app: broker, action: publish-temperature}
+deviceSelector:
+  matchLabels: {role: broker-out}
+spec:
+  topic: home/{{ .Data.device }}/temperature
+  retain: true
+  payload:                               # a map is sent as JSON
+    celsius: {{ .Data.output | float64 }}

@@ -82,6 +82,18 @@ curl http://localhost:8790/balance/weight
 The dashboard is at http://localhost:8790/-/ui (token: `demo`). Switch a
 simulator off there and watch its device go down.
 
+![The agent's dashboard with one device down](docs/screenshots/dashboard-device-down.png)
+
+More pictures: [docs/screenshots.md](docs/screenshots.md).
+
+## Examples
+
+[`examples/`](examples/) has a runnable setup for every feature and every
+protocol, each with step-by-step instructions and the output to expect:
+a first device, Modbus, jobs, tenants, HTTP, SCPI, a database, MQTT, SNMP,
+OPC UA, CoAP, Kafka, WebSocket, writing a driver, the store, and watching
+several agents.
+
 ## What is in the box
 
 | Part | What it does | Guide |
@@ -117,13 +129,14 @@ plugins/       drivers built with the SDK: mqtt, snmp, opcua, coap, kafka, webso
 apps/          programs that run next to agents: edge-manager
 catalog/       device packages for the store
 scripts/       build-store.sh
-docs/          guides
+examples/      a runnable example, with instructions, for every feature and protocol
+docs/          guides and screenshots
 ```
 
 ## Commands
 
 ```
-iot_engine [serve]              run the agent (single tenant, or -tenants <folder>)
+iot_engine [serve]              run the agent (-dir <folder> for one tenant, -tenants <folder> for several)
 iot_engine validate             check every manifest and exit
 iot_engine tenant create        add a tenant and print its API key
 iot_engine new driver|simulator|device <name>

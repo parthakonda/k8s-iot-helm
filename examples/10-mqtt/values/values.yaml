@@ -1,0 +1,2 @@
+# Where your MQTT broker is.
+mqttBroker: "127.0.0.1:1883"

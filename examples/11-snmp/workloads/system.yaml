@@ -1,0 +1,20 @@
+# Several values in one request, renamed into something readable.
+apiVersion: snmp.iot.phz/v1
+kind: Action
+metadata:
+  name: snmp-system
+  labels: {app: snmp, action: system}
+spec:
+  return:
+    description: {{ render "SnmpGet" (dict "oid" "1.3.6.1.2.1.1.1.0") | toJson }}
+    uptimeTicks: {{ render "SnmpGet" (dict "oid" "1.3.6.1.2.1.1.3.0") }}
+    name: {{ render "SnmpGet" (dict "oid" "1.3.6.1.2.1.1.5.0") | toJson }}
+
+{{- /* A block of your own: "render" runs it on the device. Blocks can be
+       defined in the workload that uses them, like this one, or shared from
+       a folder given to the agent with -bindings. */ -}}
+{{- define "SnmpGet" -}}
+kind: Get
+spec:
+  oid: {{ .oid | toJson }}
+{{- end -}}

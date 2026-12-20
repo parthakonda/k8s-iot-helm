@@ -1,0 +1,10 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: dmm-01
+  labels: {model: dmm}
+spec:
+  protocol: scpi
+  address: {{ (index .Simulator "multimeter-sim").address | quote }}   # a real one: "192.168.1.50:5025"
+  options:
+    timeout: 3s

@@ -1,0 +1,11 @@
+# Runs for each message. .Data.output is the message: topic and payload.
+apiVersion: telnet.iot.phz/v1
+kind: Read
+metadata:
+  name: apply-setpoint
+  labels: {app: thermostat, action: apply-setpoint}
+deviceSelector:
+  matchLabels: {model: thermo-200}
+spec:
+  command:
+    value: {{ printf "SET %v" .Data.output.payload.celsius | toJson }}

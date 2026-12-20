@@ -1,0 +1,10 @@
+apiVersion: modbus.iot.phz/v1
+kind: WriteCoil
+metadata:
+  name: pump-stop
+  labels: {app: pump, action: stop}
+deviceSelector:
+  matchLabels: {model: pump}
+spec:
+  start: 0
+  data: false

@@ -1,0 +1,13 @@
+# A pretend bench multimeter. Queries (ending in "?") are answered;
+# commands are accepted silently, as a real instrument does.
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: multimeter-sim
+spec:
+  protocol: scpi
+  config:
+    replies:
+      "*IDN?": "ACME,DMM-6500,04310001,1.7.12"
+      "MEAS:VOLT:DC?": "+1.23456789E+00"
+      "MEAS:CURR:DC?": "+2.50000000E-03"

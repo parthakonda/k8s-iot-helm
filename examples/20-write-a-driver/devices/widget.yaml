@@ -1,0 +1,10 @@
+# A device of the protocol your new driver adds.
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: widget-01
+spec:
+  protocol: widget
+  address: "192.0.2.10:9000"      # the generated driver does not connect anywhere yet
+  options:
+    timeout: 5s

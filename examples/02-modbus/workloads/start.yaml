@@ -1,0 +1,19 @@
+# Several writes that belong together. The device is reserved for the whole
+# Action, so no other request gets in between the steps.
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: pump-start
+  labels: {app: pump, action: start}
+deviceSelector:
+  matchLabels: {model: pump}
+inputs:
+  data:
+    rpm: {type: integer, minimum: 100, maximum: 3000, default: 1500}
+spec:
+  steps:
+    - name: Set the speed
+      {{- include "WriteRegister" (dict "start" 100 "data" .Data.rpm) | nindent 6 }}
+    - name: Switch on
+      {{- include "WriteCoil" (dict "start" 0 "data" 1) | nindent 6 }}
+  return: started

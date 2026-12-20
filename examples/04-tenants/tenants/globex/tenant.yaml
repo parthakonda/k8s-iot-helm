@@ -1,0 +1,10 @@
+apiVersion: iot.phz/v1
+kind: Tenant
+metadata:
+  name: globex
+spec:
+  displayName: Globex Plant
+  apiKeys:
+    # SHA-256 of the key "globex-demo-key". A demo key: never use it for real.
+    - name: demo
+      sha256: 2e2764ef486a4aa498e60ef5ed6b88ce7dd8bfc8b3309c5c15950a5c3d1a8c20

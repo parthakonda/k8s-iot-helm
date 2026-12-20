@@ -1,0 +1,12 @@
+# A stream kind: it delivers a message every time someone publishes to a
+# matching topic. It cannot be a route; a Job listens to it.
+apiVersion: mqtt.iot.phz/v1
+kind: Subscribe
+metadata:
+  name: listen-setpoint
+  labels: {app: broker, action: listen-setpoint}
+deviceSelector:
+  matchLabels: {role: broker-in}
+spec:
+  topic: home/+/setpoint
+  qos: 1

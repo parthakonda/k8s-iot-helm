@@ -1,0 +1,12 @@
+# Send a message and answer with the next one the device sends.
+apiVersion: websocket.iot.phz/v1
+kind: Request
+metadata:
+  name: hub-ask
+  labels: {app: hub, action: ask}
+inputs:
+  params:
+    what: {enum: [temperature, version], default: temperature}
+spec:
+  message:
+    ask: {{ .Params.what | toJson }}

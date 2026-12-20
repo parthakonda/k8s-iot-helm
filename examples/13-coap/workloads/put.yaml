@@ -1,0 +1,12 @@
+apiVersion: coap.iot.phz/v1
+kind: Put
+metadata:
+  name: coap-put
+  labels: {app: coap, action: put}
+inputs:
+  data:
+    path: {type: string, pattern: '^/', required: true}
+    value: {required: true}
+spec:
+  path: {{ .Data.path | toJson }}
+  payload: {{ .Data.value | toJson }}

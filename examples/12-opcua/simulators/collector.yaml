@@ -1,0 +1,8 @@
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata: {name: collector-sim}
+spec:
+  protocol: http
+  config:
+    routes:
+      - {method: POST, path: /changes, status: 201}

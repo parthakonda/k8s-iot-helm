@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: thermostat-01
+  labels:
+    model: thermo-200          # workloads find the device by this label
+spec:
+  protocol: telnet
+  # The simulator's address. For a real device, write its host:port here.
+  address: {{ (index .Simulator "thermostat-sim").address | quote }}
+  options:
+    timeout: 5s

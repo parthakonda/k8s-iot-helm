@@ -1,0 +1,14 @@
+# A database is a device like any other. This one is a SQLite file; for
+# PostgreSQL or MySQL give host:port as the address and add:
+#
+#   options: {dialect: postgres, name: <database>, user: <user>, password: {{ "{{ .Secret.<name>.password | quote }}" }}}
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: inventory
+  labels: {role: database}
+spec:
+  protocol: database
+  address: {{ env "INVENTORY_DB" | default "inventory.db" | quote }}
+  options:
+    dialect: sqlite

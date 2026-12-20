@@ -1,0 +1,7 @@
+{
+  "openapi": "3.0.0",
+  "info": {"title": "Kafka example", "version": "1.0.0"},
+  "paths": {
+    "/tanks/{device}/level": {"get": {"spec": {"selector": {"matchLabels": {"app": "tank", "action": "level"}}}}}
+  }
+}

@@ -1,0 +1,12 @@
+# A pretend REST gateway.
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: gateway-sim
+spec:
+  protocol: http
+  config:
+    routes:
+      - {method: GET,  path: /api/v2/status,   json: {state: idle, uptimeSeconds: 86400, relays: [false, true]}}
+      - {method: POST, path: /api/v2/relays/1, status: 201, json: {relay: 1, accepted: true}}
+      - {method: GET,  path: /api/v2/version,  text: "2.4.1"}

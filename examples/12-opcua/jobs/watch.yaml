@@ -1,0 +1,10 @@
+apiVersion: iot.phz/v1
+kind: Job
+metadata:
+  name: forward-temperature-changes
+spec:
+  trigger:
+    subscribe:
+      selector: {matchLabels: {app: press, action: watch}}
+  pipeline:
+    - selector: {matchLabels: {app: collector, action: forward-change}}

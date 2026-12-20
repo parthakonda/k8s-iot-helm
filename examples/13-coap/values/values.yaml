@@ -1,0 +1,2 @@
+# Where the CoAP device is.
+coapDevice: "127.0.0.1:5683"

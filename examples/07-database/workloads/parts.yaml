@@ -1,0 +1,11 @@
+# One workload, a whole REST resource: GET lists or reads, POST creates,
+# PUT updates, DELETE deletes.
+apiVersion: database.iot.phz/v1
+kind: CrudAPI
+metadata:
+  name: parts
+  labels: {app: inventory, resource: parts}
+spec:
+  table: parts
+  orderBy: name
+  limit: 10

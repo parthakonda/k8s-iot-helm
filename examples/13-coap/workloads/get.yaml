@@ -1,0 +1,10 @@
+apiVersion: coap.iot.phz/v1
+kind: Get
+metadata:
+  name: coap-get
+  labels: {app: coap, action: get}
+inputs:
+  params:
+    path: {type: string, pattern: '^/', default: "/time"}
+spec:
+  path: {{ .Params.path | toJson }}

@@ -1,0 +1,36 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: tank-north
+  labels: {model: tank}
+spec:
+  protocol: modbus
+  address: {{ (index .Simulator "tank-north-sim").address | quote }}
+---
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: tank-south
+  labels: {model: tank}
+spec:
+  protocol: modbus
+  address: {{ (index .Simulator "tank-south-sim").address | quote }}
+---
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: cluster
+  labels: {role: kafka}
+spec:
+  protocol: kafka
+  address: {{ .Values.kafkaBroker | quote }}
+  options: {timeout: 5s}
+---
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: collector
+  labels: {role: collector}
+spec:
+  protocol: http
+  address: {{ (index .Simulator "collector-sim").address | quote }}

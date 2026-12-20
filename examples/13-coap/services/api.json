@@ -1,0 +1,10 @@
+{
+  "openapi": "3.0.0",
+  "info": {"title": "CoAP example", "version": "1.0.0"},
+  "paths": {
+    "/coap/resource": {
+      "get": {"spec": {"selector": {"matchLabels": {"app": "coap", "action": "get"}}}},
+      "put": {"spec": {"selector": {"matchLabels": {"app": "coap", "action": "put"}}}}
+    }
+  }
+}

@@ -14,11 +14,12 @@ server or broker was used, it says so.
 | Tenants: isolation, API keys, protocol limits, reload | working | tests with several tenants check that keys, secrets and status do not cross |
 | Simulators from manifests: Modbus, text, HTTP | working | tests; they are also what most other tests talk to |
 | Simulator programs (SDK) | working | the generated simulator is built and run by the tests |
-| Monitoring: status, metrics, dashboard | working | tests check the API and metrics; the dashboard's files are served and were loaded by hand, but its JavaScript has no automated browser test |
+| Monitoring: status, metrics, dashboard | working | tests check the API and metrics. The dashboard was driven with a real browser to take the [screenshots](screenshots.md) - signing in, stopping and starting a simulator - which found and fixed three display bugs; there is no automated browser test that would catch the next one |
 | Plugin drivers: host, crash recovery, streams | working | tests, including killing a plugin mid-call, under Go's race detector |
 | Go SDK, Python SDK, `new` scaffolding | working | the tests generate, build, package, install and run a Go driver, a Python driver, a simulator and a device package |
-| Store: packages, signed index, server, install | working | tests for signing, tampering, unsafe archives, publishing; the full flow was also run by hand with the built binaries. The store's web page has no automated browser test |
-| edge-manager app | first version | tests against fake agents. It watches and reloads; it does not push manifests or packages |
+| Store: packages, signed index, server, install | working | tests for signing, tampering, unsafe archives, publishing; the full flow was also run by hand with the built binaries. The store's web page was checked in a real browser for the screenshots, but has no automated browser test |
+| edge-manager app | first version | tests against fake agents, and run against two real agents for the screenshots. It watches and reloads; it does not push manifests or packages |
+| Examples | 16 | the seven that need no server are run by the tests, which check the answers shown in their pages; the plugin-protocol ones are loaded by the tests and were run by hand against mosquitto, snmpd, an asyncua server, libcoap and a WebSocket server. **The Kafka example was not run** (no broker) |
 
 ## Drivers
 

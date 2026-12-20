@@ -1,0 +1,8 @@
+{
+  "openapi": "3.0.0",
+  "info": {"title": "OPC UA example", "version": "1.0.0"},
+  "paths": {
+    "/press/values":   {"get":  {"spec": {"selector": {"matchLabels": {"app": "press", "action": "read"}}}}},
+    "/press/setpoint": {"post": {"spec": {"selector": {"matchLabels": {"app": "press", "action": "setpoint"}}}}}
+  }
+}

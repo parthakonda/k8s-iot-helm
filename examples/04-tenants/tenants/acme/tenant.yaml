@@ -1,0 +1,10 @@
+apiVersion: iot.phz/v1
+kind: Tenant
+metadata:
+  name: acme
+spec:
+  displayName: Acme Labs
+  apiKeys:
+    # SHA-256 of the key "acme-demo-key". A demo key: never use it for real.
+    - name: demo
+      sha256: 8676d15d94dabdd1283e6c407e2bb08a7b5c13b4e3667d4795c17172e080a3d4

@@ -1,0 +1,9 @@
+{
+  "openapi": "3.0.0",
+  "info": {"title": "Gateway", "version": "1.0.0"},
+  "paths": {
+    "/gateway/status":  {"get":  {"spec": {"selector": {"matchLabels": {"app": "gateway", "action": "status"}}}}},
+    "/gateway/version": {"get":  {"spec": {"selector": {"matchLabels": {"app": "gateway", "action": "version"}}}}},
+    "/gateway/relay":   {"post": {"spec": {"selector": {"matchLabels": {"app": "gateway", "action": "relay"}}}}}
+  }
+}

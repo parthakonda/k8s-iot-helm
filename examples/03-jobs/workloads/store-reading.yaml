@@ -1,0 +1,14 @@
+# A step in a Job receives what the step before it produced:
+# .Data.device is the device's name, .Data.output is the result.
+apiVersion: http.iot.phz/v1
+kind: Post
+metadata:
+  name: store-reading
+  labels: {app: collector, action: store-reading}
+deviceSelector:
+  matchLabels: {role: collector}
+spec:
+  path: /readings
+  body:
+    tank: {{ .Data.device | toJson }}
+    levelPercent: {{ .Data.output | toJson }}

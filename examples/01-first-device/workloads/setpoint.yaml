@@ -1,0 +1,21 @@
+apiVersion: telnet.iot.phz/v1
+kind: Read
+metadata:
+  name: thermostat-setpoint
+  labels:
+    app: thermostat
+    action: setpoint
+deviceSelector:
+  matchLabels:
+    model: thermo-200
+inputs:
+  data:                          # the JSON body of the request
+    celsius:
+      type: number
+      minimum: 5
+      maximum: 30
+      required: true
+spec:
+  command:
+    # Everything from "spec:" down is a template, rendered for each request.
+    value: {{ printf "SET %v" .Data.celsius | toJson }}

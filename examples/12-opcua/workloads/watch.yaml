@@ -1,0 +1,11 @@
+# A stream kind: a message for every change of the node's value.
+apiVersion: opcua.iot.phz/v1
+kind: Subscribe
+metadata:
+  name: press-watch
+  labels: {app: press, action: watch}
+deviceSelector:
+  matchLabels: {model: press}
+spec:
+  node: {{ .Values.temperatureNode | toJson }}
+  interval: 1s

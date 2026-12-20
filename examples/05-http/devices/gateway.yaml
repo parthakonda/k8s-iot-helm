@@ -1,0 +1,14 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: gateway-01
+  labels: {role: gateway}
+spec:
+  protocol: http
+  address: {{ (index .Simulator "gateway-sim").address | quote }}
+  options:
+    basePath: /api/v2                       # in front of every path
+    token: {{ .Secret.gateway.token | quote }}   # sent as "Authorization: Bearer ..."
+    headers:
+      X-Site: lab-1
+    timeout: 5s

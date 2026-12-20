@@ -1,0 +1,20 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: press-01
+  labels: {model: press}
+spec:
+  protocol: opcua
+  address: {{ .Values.opcuaServer | quote }}
+  options:
+    path: {{ .Values.opcuaPath | quote }}
+    timeout: 5s
+---
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: collector
+  labels: {role: collector}
+spec:
+  protocol: http
+  address: {{ (index .Simulator "collector-sim").address | quote }}

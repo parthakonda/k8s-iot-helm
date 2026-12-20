@@ -1,0 +1,9 @@
+apiVersion: http.iot.phz/v1
+kind: Get
+metadata:
+  name: gateway-status
+  labels: {app: gateway, action: status}
+spec:
+  path: /status
+  query:
+    verbose: {{ Read .Params "verbose" "false" | toJson }}

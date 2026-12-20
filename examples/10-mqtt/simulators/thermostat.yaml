@@ -1,0 +1,15 @@
+# A pretend thermostat that answers text commands, so that this example
+# runs without hardware.
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: thermostat-sim
+spec:
+  protocol: telnet
+  config:
+    replies:
+      "ID?": "THERMO-200 v1.4"
+      "TEMP?": "21.5"
+    patterns:
+      - {match: '^SET ([0-9.]+)$', reply: "OK $1"}
+    default: "ERR unknown command"

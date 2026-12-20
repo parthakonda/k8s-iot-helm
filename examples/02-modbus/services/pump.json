@@ -1,0 +1,11 @@
+{
+  "openapi": "3.0.0",
+  "info": {"title": "Pump", "version": "1.0.0"},
+  "paths": {
+    "/pump/status":    {"get":  {"spec": {"selector": {"matchLabels": {"app": "pump", "action": "status"}}}}},
+    "/pump/registers": {"get":  {"spec": {"selector": {"matchLabels": {"app": "pump", "action": "registers"}}}}},
+    "/pump/speed":     {"post": {"spec": {"selector": {"matchLabels": {"app": "pump", "action": "speed"}}}}},
+    "/pump/start":     {"post": {"spec": {"selector": {"matchLabels": {"app": "pump", "action": "start"}}}}},
+    "/pump/stop":      {"post": {"spec": {"selector": {"matchLabels": {"app": "pump", "action": "stop"}}}}}
+  }
+}

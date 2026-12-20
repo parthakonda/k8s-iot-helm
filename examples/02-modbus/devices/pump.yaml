@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: pump-a7
+  labels:
+    model: pump
+spec:
+  protocol: modbus
+  address: {{ (index .Simulator "pump-sim").address | quote }}
+  options:
+    slaveId: 1
+    timeout: 5s

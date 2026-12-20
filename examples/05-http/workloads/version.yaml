@@ -1,0 +1,7 @@
+apiVersion: http.iot.phz/v1
+kind: Get
+metadata:
+  name: gateway-version
+  labels: {app: gateway, action: version}
+spec:
+  path: /version

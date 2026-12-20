@@ -1,0 +1,15 @@
+# Publishing from an HTTP request.
+apiVersion: mqtt.iot.phz/v1
+kind: Publish
+metadata:
+  name: publish-any
+  labels: {app: broker, action: publish-any}
+deviceSelector:
+  matchLabels: {role: broker-out}
+inputs:
+  data:
+    topic: {type: string, minLength: 1, required: true}
+    message: {required: true}
+spec:
+  topic: {{ .Data.topic | toJson }}
+  payload: {{ .Data.message | toJson }}

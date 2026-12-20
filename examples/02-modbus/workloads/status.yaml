@@ -1,0 +1,16 @@
+# One call, several reads. "render" asks the device while the answer is
+# being put together; the blocks it uses are in iot_engine/spec/protocols.
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: pump-status
+  labels: {app: pump, action: status}
+deviceSelector:
+  matchLabels: {model: pump}
+spec:
+  return:
+    name: {{ render "ReadInputRegister" (dict "start" 0 "quantity" 8) | toJson }}
+    flowLitresPerMinute: {{ render "ReadInputRegister" (dict "start" 20 "quantity" 2 "type" "float32") }}
+    pressureBar: {{ divf (render "ReadInputRegister" (dict "start" 30 "type" "uint16")) 100 }}
+    speedRpm: {{ render "ReadHoldingRegister" (dict "start" 100 "type" "uint16") }}
+    running: {{ render "ReadCoil" (dict "start" 0) }}

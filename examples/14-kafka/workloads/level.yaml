@@ -1,0 +1,11 @@
+apiVersion: modbus.iot.phz/v1
+kind: ReadInputRegister
+metadata:
+  name: tank-level
+  labels: {app: tank, action: level}
+deviceSelector:
+  matchLabels: {model: tank}       # matches both tanks
+spec:
+  start: 0
+  quantity: 1
+  type: uint16

@@ -1,0 +1,11 @@
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: thermostat-sim
+spec:
+  protocol: telnet
+  config:
+    replies:
+      "ID?": "GLOBEX-THERMO-9"
+      "TEMP?": "18.0"
+    default: "ERR unknown command"

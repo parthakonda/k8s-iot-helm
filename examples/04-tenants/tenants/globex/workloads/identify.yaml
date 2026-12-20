@@ -1,0 +1,13 @@
+apiVersion: telnet.iot.phz/v1
+kind: Read                       # send a command, return the reply
+metadata:
+  name: thermostat-identify
+  labels:
+    app: thermostat
+    action: identify
+deviceSelector:
+  matchLabels:
+    model: thermo-200
+spec:
+  command:
+    value: "ID?"

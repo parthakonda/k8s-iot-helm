@@ -1,0 +1,20 @@
+# A generic read, steered by the query string:
+#   /pump/registers?address=20&count=2&type=float32
+apiVersion: modbus.iot.phz/v1
+kind: ReadInputRegister
+metadata:
+  name: pump-registers
+  labels: {app: pump, action: registers}
+deviceSelector:
+  matchLabels: {model: pump}
+inputs:
+  params:
+    address: {type: integer, minimum: 0, maximum: 65535, default: 0}
+    count:   {type: integer, minimum: 1, maximum: 125, default: 1}
+    type:
+      enum: [string, raw, number, uint16, int16, uint32, int32, float32, uint64, int64, float64]
+      default: raw
+spec:
+  start: {{ .Params.address }}
+  quantity: {{ .Params.count }}
+  type: {{ .Params.type }}

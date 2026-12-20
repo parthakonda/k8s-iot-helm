@@ -1,0 +1,2 @@
+# Where the WebSocket device is.
+websocketDevice: "127.0.0.1:8765"

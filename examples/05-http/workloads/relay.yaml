@@ -1,0 +1,12 @@
+apiVersion: http.iot.phz/v1
+kind: Post
+metadata:
+  name: gateway-relay
+  labels: {app: gateway, action: relay}
+inputs:
+  data:
+    "on": {type: boolean, required: true}
+spec:
+  path: /relays/1
+  body:                                    # a map is sent as JSON
+    "on": {{ index .Data "on" }}

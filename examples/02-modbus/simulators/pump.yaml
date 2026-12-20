@@ -1,0 +1,22 @@
+# A pretend pump controller with a Modbus register map:
+#
+#   input registers    0-7   name (text)
+#                      20-21 flow in l/min (float32)
+#                      30    pressure in 1/100 bar (uint16)
+#   holding registers  100   speed in rpm (uint16)
+#   coils              0     running
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: pump-sim
+spec:
+  protocol: modbus
+  config:
+    inputRegisters:
+      - {address: 0, registers: 8, string: "PUMP-A7"}
+      - {address: 20, type: float32, value: 12.75}
+      - {address: 30, value: 345}
+    holdingRegisters:
+      - {address: 100, value: 1500}
+    coils:
+      - {address: 0, value: false}

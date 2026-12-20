@@ -1,0 +1,36 @@
+{
+  "openapi": "3.0.0",
+  "info": {"title": "Inventory", "version": "1.0.0"},
+  "paths": {
+    "/parts": {
+      "get":  {"summary": "List parts", "spec": {"selector": {"matchLabels": {"app": "inventory", "resource": "parts"}}}},
+      "post": {
+        "summary": "Add a part",
+        "spec": {"selector": {"matchLabels": {"app": "inventory", "resource": "parts"}}},
+        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/part"}}}}
+      }
+    },
+    "/parts/{id}": {
+      "get":    {"summary": "One part", "spec": {"selector": {"matchLabels": {"app": "inventory", "resource": "parts"}}}},
+      "put":    {
+        "summary": "Change a part",
+        "spec": {"selector": {"matchLabels": {"app": "inventory", "resource": "parts"}}},
+        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/part"}}}}
+      },
+      "delete": {"summary": "Remove a part", "spec": {"selector": {"matchLabels": {"app": "inventory", "resource": "parts"}}}}
+    }
+  },
+  "components": {
+    "schemas": {
+      "part": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "quantity": {"type": "integer", "minimum": 0},
+          "location": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+apiVersion: modbus.iot.phz/v1
+kind: WriteRegister
+metadata:
+  name: pump-speed
+  labels: {app: pump, action: speed}
+deviceSelector:
+  matchLabels: {model: pump}
+inputs:
+  data:
+    rpm: {type: integer, minimum: 0, maximum: 3000, required: true}
+spec:
+  start: 100
+  data: {{ .Data.rpm }}

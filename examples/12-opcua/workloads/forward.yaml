@@ -1,0 +1,13 @@
+apiVersion: http.iot.phz/v1
+kind: Post
+metadata:
+  name: forward-change
+  labels: {app: collector, action: forward-change}
+deviceSelector:
+  matchLabels: {role: collector}
+spec:
+  path: /changes
+  body:
+    press: {{ .Data.device | toJson }}
+    celsius: {{ .Data.output.value | toJson }}
+    at: {{ Read .Data.output "sourceTimestamp" "" | toJson }}

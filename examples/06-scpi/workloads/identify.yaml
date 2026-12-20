@@ -1,0 +1,7 @@
+apiVersion: scpi.iot.phz/v1
+kind: Query
+metadata:
+  name: dmm-identify
+  labels: {app: dmm, action: identify}
+spec:
+  command: "*IDN?"

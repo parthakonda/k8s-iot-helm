@@ -1,0 +1,4 @@
+[
+  {"name": "plant-a", "url": "http://localhost:8790", "token": "demo"},
+  {"name": "plant-b", "url": "http://localhost:8795", "token": "demo"}
+]

@@ -1,0 +1,8 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: sensor-01
+spec:
+  protocol: coap
+  address: {{ .Values.coapDevice | quote }}
+  options: {timeout: 3s}

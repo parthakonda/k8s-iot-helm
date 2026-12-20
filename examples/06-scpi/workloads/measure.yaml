@@ -1,0 +1,14 @@
+# Configure, then measure, and answer with numbers instead of the
+# instrument's text. The blocks are in iot_engine/spec/protocols/scpi.yaml.
+apiVersion: scpi.iot.phz/v1
+kind: Action
+metadata:
+  name: dmm-measure
+  labels: {app: dmm, action: measure}
+spec:
+  steps:
+    - name: Select the 10 V range
+      {{- include "ScpiCommand" (dict "command" "CONF:VOLT:DC 10") | nindent 6 }}
+  return:
+    volts: {{ render "ScpiQuery" (dict "command" "MEAS:VOLT:DC?") | float64 }}
+    milliamps: {{ mulf (render "ScpiQuery" (dict "command" "MEAS:CURR:DC?") | float64) 1000 }}

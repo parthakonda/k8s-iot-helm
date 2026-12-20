@@ -1,0 +1,26 @@
+# Every 5 seconds: read the level of every tank, and send each reading on.
+# The first step matches two devices and names none, so the job runs once
+# per tank.
+apiVersion: iot.phz/v1
+kind: Job
+metadata:
+  name: collect-levels
+spec:
+  trigger:
+    every: 5s
+  pipeline:
+    - selector: {matchLabels: {app: tank, action: level}}
+    - selector: {matchLabels: {app: collector, action: store-reading}}
+---
+# The same, for one tank only, on a cron schedule: at every full minute.
+apiVersion: iot.phz/v1
+kind: Job
+metadata:
+  name: north-every-minute
+spec:
+  trigger:
+    cron: "* * * * *"
+  pipeline:
+    - selector: {matchLabels: {app: tank, action: level}}
+      device: tank-north
+    - selector: {matchLabels: {app: collector, action: store-reading}}

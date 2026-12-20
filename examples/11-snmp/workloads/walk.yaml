@@ -1,0 +1,10 @@
+apiVersion: snmp.iot.phz/v1
+kind: Walk
+metadata:
+  name: snmp-walk
+  labels: {app: snmp, action: walk}
+inputs:
+  params:
+    oid: {type: string, pattern: '^[0-9]+(\.[0-9]+)+$', default: "1.3.6.1.2.1.1"}
+spec:
+  oid: {{ .Params.oid | toJson }}

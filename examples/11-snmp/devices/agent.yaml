@@ -1,0 +1,11 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: agent-01
+spec:
+  protocol: snmp
+  address: {{ .Values.snmpAgent | quote }}
+  options:
+    version: 2c
+    community: {{ .Values.snmpCommunity | quote }}
+    timeout: 2s

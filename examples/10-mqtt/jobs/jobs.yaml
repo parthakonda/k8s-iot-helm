@@ -1,0 +1,23 @@
+# Device -> broker: publish the temperature every 5 seconds.
+apiVersion: iot.phz/v1
+kind: Job
+metadata:
+  name: publish-temperature
+spec:
+  trigger:
+    every: 5s
+  pipeline:
+    - selector: {matchLabels: {app: thermostat, action: temperature}}
+    - selector: {matchLabels: {app: broker, action: publish-temperature}}
+---
+# Broker -> device: apply every setpoint that is published.
+apiVersion: iot.phz/v1
+kind: Job
+metadata:
+  name: apply-setpoints
+spec:
+  trigger:
+    subscribe:
+      selector: {matchLabels: {app: broker, action: listen-setpoint}}
+  pipeline:
+    - selector: {matchLabels: {app: thermostat, action: apply-setpoint}}

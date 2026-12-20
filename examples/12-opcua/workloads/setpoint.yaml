@@ -1,0 +1,14 @@
+apiVersion: opcua.iot.phz/v1
+kind: WriteNode
+metadata:
+  name: press-setpoint
+  labels: {app: press, action: setpoint}
+deviceSelector:
+  matchLabels: {model: press}
+inputs:
+  data:
+    celsius: {type: number, minimum: 0, maximum: 250, required: true}
+spec:
+  node: {{ .Values.setpointNode | toJson }}
+  value: {{ .Data.celsius }}
+  # no "type": the node's own type is used

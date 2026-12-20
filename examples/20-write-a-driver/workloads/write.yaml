@@ -1,0 +1,12 @@
+apiVersion: widget.iot.phz/v1
+kind: Write
+metadata:
+  name: widget-write
+  labels: {app: widget, action: write}
+inputs:
+  data:
+    key: {type: string, minLength: 1, required: true}
+    value: {required: true}
+spec:
+  key: {{ .Data.key | toJson }}
+  value: {{ .Data.value | toJson }}

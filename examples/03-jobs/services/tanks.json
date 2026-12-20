@@ -1,0 +1,12 @@
+{
+  "openapi": "3.0.0",
+  "info": {"title": "Tanks", "version": "1.0.0"},
+  "paths": {
+    "/tanks/{device}/level": {
+      "get": {
+        "summary": "Level of one tank, named in the path",
+        "spec": {"selector": {"matchLabels": {"app": "tank", "action": "level"}}}
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+apiVersion: http.iot.phz/v1
+kind: Post
+metadata:
+  name: store-reading
+  labels: {app: collector, action: store-reading}
+deviceSelector:
+  matchLabels: {role: collector}
+spec:
+  path: /readings
+  body: {{ .Data.output.value | toJson }}

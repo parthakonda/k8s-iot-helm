@@ -1,0 +1,29 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: tank-north
+  labels: {model: tank}
+spec:
+  protocol: modbus
+  address: {{ (index .Simulator "tank-north-sim").address | quote }}
+  options: {timeout: 2s}
+---
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: tank-south
+  labels: {model: tank}
+spec:
+  protocol: modbus
+  address: {{ (index .Simulator "tank-south-sim").address | quote }}
+  options: {timeout: 2s}
+---
+# The place readings are sent to: any HTTP endpoint (a webhook).
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: collector
+  labels: {role: collector}
+spec:
+  protocol: http
+  address: {{ (index .Simulator "collector-sim").address | quote }}

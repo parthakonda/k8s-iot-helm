@@ -1,0 +1,5 @@
+# Where the OPC UA server is, and the nodes to use (server.py prints them).
+opcuaServer: "127.0.0.1:4840"
+opcuaPath: "/example/"
+temperatureNode: "ns=2;i=2"
+setpointNode: "ns=2;i=3"

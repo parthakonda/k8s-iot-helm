@@ -1,0 +1,7 @@
+{
+  "openapi": "3.0.0",
+  "info": {"title": "WebSocket example", "version": "1.0.0"},
+  "paths": {
+    "/hub/ask": {"get": {"spec": {"selector": {"matchLabels": {"app": "hub", "action": "ask"}}}}}
+  }
+}

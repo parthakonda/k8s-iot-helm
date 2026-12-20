@@ -1,0 +1,11 @@
+apiVersion: opcua.iot.phz/v1
+kind: ReadNode
+metadata:
+  name: press-read
+  labels: {app: press, action: read}
+deviceSelector:
+  matchLabels: {model: press}
+spec:
+  nodes:
+    - {{ .Values.temperatureNode | toJson }}
+    - {{ .Values.setpointNode | toJson }}

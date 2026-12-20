@@ -1,0 +1,57 @@
+# Screenshots
+
+Taken from the running suite with a real browser, using the examples in
+this repository. To see the same on your machine, follow
+[examples/03-jobs](../examples/03-jobs/), [examples/04-tenants](../examples/04-tenants/),
+[examples/store](../examples/store/) and [examples/fleet](../examples/fleet/).
+
+## The agent's dashboard
+
+`http://<agent>:8790/-/ui` - drivers, and for each tenant its devices,
+jobs, simulators and the requests it answered. Here running
+`examples/03-jobs` with all six plugin drivers installed.
+
+![Dashboard, everything healthy](screenshots/dashboard.png)
+
+### A device goes down
+
+One simulator was switched off with its *Stop* button. Within seconds the
+device shows *down* with the reason, and the job that reads it counts its
+failures. Pressing *Start* brings it back without restarting anything.
+
+![Dashboard with a device down](screenshots/dashboard-device-down.png)
+
+### Several tenants
+
+`examples/04-tenants`: two tenants, each with its own device and API key.
+
+![Dashboard with two tenants](screenshots/dashboard-tenants.png)
+
+The pages follow the browser's light or dark setting:
+
+![Dashboard in the dark colour scheme](screenshots/dashboard-dark.png)
+
+### Signing in
+
+The dashboard asks for the admin token and keeps it for the browser tab
+only.
+
+![Dashboard asking for the admin token](screenshots/dashboard-login.png)
+
+## The store
+
+`http://<store>:8791` - everything a store offers, with search and a filter
+by type. Each card shows the command that installs it.
+
+![The store](screenshots/store.png)
+
+Filtered to device packages:
+
+![The store, filtered to device packages](screenshots/store-devices.png)
+
+## The edge manager
+
+`http://<manager>:8792` - several agents on one page. Here two agents are
+running and a third cannot be reached.
+
+![The edge manager](screenshots/edge-manager.png)

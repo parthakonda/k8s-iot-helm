@@ -1,0 +1,30 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: thermostat-01
+  labels: {model: thermo-200}
+spec:
+  protocol: telnet
+  address: {{ (index .Simulator "thermostat-sim").address | quote }}
+---
+# The broker, twice: a broker allows one connection per client id, so
+# publishing and subscribing each get their own.
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: broker-out
+  labels: {role: broker-out}
+spec:
+  protocol: mqtt
+  address: {{ .Values.mqttBroker | quote }}
+  options: {clientId: iot-agent-out}
+---
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: broker-in
+  labels: {role: broker-in}
+spec:
+  protocol: mqtt
+  address: {{ .Values.mqttBroker | quote }}
+  options: {clientId: iot-agent-in}

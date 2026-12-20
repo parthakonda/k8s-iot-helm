@@ -1,0 +1,10 @@
+apiVersion: widget.iot.phz/v1
+kind: Read
+metadata:
+  name: widget-read
+  labels: {app: widget, action: read}
+inputs:
+  params:
+    key: {type: string, minLength: 1, required: true}
+spec:
+  key: {{ .Params.key | toJson }}

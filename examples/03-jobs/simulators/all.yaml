@@ -1,0 +1,25 @@
+# Two tanks that report a level, and a collector that accepts readings.
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata: {name: tank-north-sim}
+spec:
+  protocol: modbus
+  config:
+    inputRegisters: [{address: 0, value: 73}]
+---
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata: {name: tank-south-sim}
+spec:
+  protocol: modbus
+  config:
+    inputRegisters: [{address: 0, value: 41}]
+---
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata: {name: collector-sim}
+spec:
+  protocol: http
+  config:
+    routes:
+      - {method: POST, path: /readings, status: 201, json: {stored: true}}

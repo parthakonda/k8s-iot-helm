@@ -1,0 +1,2 @@
+# One broker of your Kafka cluster.
+kafkaBroker: "127.0.0.1:9092"

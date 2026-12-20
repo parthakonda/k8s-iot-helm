@@ -1,7 +1,8 @@
-# Writing an agent
+# Manifests
 
-An agent is a folder of manifests. This page is the reference for writing
-them. The samples live in `iot_engine/userspec`.
+An agent's behaviour is a folder of manifests. This page is the reference
+for writing them. The samples live in `iot_engine/userspec`; with tenants,
+each tenant has such a folder of its own (see [tenants.md](tenants.md)).
 
 ```
 userspec/
@@ -11,6 +12,8 @@ userspec/
   devices/     the endpoints to talk to
   workloads/   what the devices can do
   services/    the HTTP routes (OpenAPI)
+  jobs/        workloads run on a schedule or on incoming messages
+  simulators/  stand-ins for devices, run by the agent
 ```
 
 Check your manifests at any time, without starting the server:
@@ -39,13 +42,10 @@ spec:
 `labels` are how workloads find the device. `options` depend on the protocol;
 a misspelled option stops the agent at startup.
 
-| Protocol | Options |
-|---|---|
-| `modbus` | `slaveId` (default 1), `timeout` (5s), `idleTimeout` (60s) |
-| `telnet` | `timeout` (5s), `terminator` (`"\r\n"`), `settle` (50ms), `onConnect` (a command sent right after connecting) |
-| `database` | `name` (required), `user`, `password`, `sslmode` (`disable`), `timeout` (5s) |
+The options of every protocol are listed in [protocols.md](protocols.md).
 
-A PostgreSQL database is declared as a Device too, with `protocol: database`.
+A database (PostgreSQL, MySQL / MariaDB, SQLite) is declared as a Device
+too, with `protocol: database`.
 
 Device, ConfigMap and Secret manifests are templates, rendered once at
 startup. Use them to keep addresses and passwords out of the manifests:
@@ -94,45 +94,10 @@ Everything above `spec:` is static: no template expressions there. From
 
 ### Kinds
 
-protocol: `modbus`
-
-| Kind | Spec | Returns |
-|---|---|---|
-| `ReadCoil` | `start`, `quantity` | `true`/`false`, or a list |
-| `ReadInputRegister`, `ReadHoldingRegister` | `start`, `quantity`, `type`, `byteOrder` | depends on `type` |
-| `WriteCoil` | `start`, `data` (`true`/`false` or `1`/`0`) | the value written |
-| `WriteRegister` | `start`, `data` (a number; fractions are cut off) | the value written |
-
-Register `type`: `string` (default; text without trailing NULs), `raw` (list
-of 16-bit numbers), `number` (up to 4 registers as one unsigned number),
-`uint16`, `int16`, `uint32`, `int32`, `float32`, `uint64`, `int64`, `float64`.
-When `quantity` covers several values of a sized type you get a list.
-`byteOrder`: `ABCD` (default, big endian), `CDAB` (word swap), `BADC` (byte
-swap), `DCBA` (little endian).
-
-protocol: `telnet`
-
-| Kind | Spec | Returns |
-|---|---|---|
-| `Read` | `command.value` | the device's reply |
-| `Write` | `command.value` | nothing; it does not wait for a reply |
-
-A command is one line; line breaks in it are refused.
-
-protocol: `database`
-
-| Kind | What it does |
-|---|---|
-| `CreateAPI` | inserts the JSON body as a row and returns the row |
-| `ReadAPI` | lists rows (`?page=`, `?limit=`, `?orderBy=name` or `-name`); with the lookup parameter (`?id=7`) returns one row |
-| `UpdateAPI` | updates the row named by the lookup parameter with the JSON body |
-| `DeleteAPI` | deletes the row named by the lookup parameter |
-| `CrudAPI` | all four: GET reads, POST creates, PUT / PATCH update, DELETE deletes |
-
-Spec: `table` (required), `lookup` (default `id`), `orderBy`, `limit` (default
-page size, 20).
-
-Any protocol: `Action`, see below.
+Each protocol has its own kinds. They are all described in
+[protocols.md](protocols.md): Modbus, Telnet, serial, SCPI, HTTP and SQL are
+built in; MQTT, SNMP and WebSocket are plugin drivers from the store. Any
+protocol also has `Action`, see below.
 
 ### Template data
 
@@ -142,6 +107,7 @@ Any protocol: `Action`, see below.
 | `.Data` | the JSON request body |
 | `.Values`, `.ConfigMap`, `.Secret` | from the folders above |
 | `.Device` | `name`, `labels`, `protocol`, `address` of the device in use |
+| `.Simulator` | in Device and Job manifests: `address`, `host`, `port` of each simulator |
 
 A reference to something that does not exist is an error, not an empty
 string. Use `Read` for optional values: `{{ Read .Data "volume" 0 }}`.
@@ -257,15 +223,116 @@ curl http://localhost:8790/api/v1/devices/lasair-01/sample-data
 With a single matching device no name is needed. Other path parameters
 (`/device-model/{id}`) arrive in `.Params`.
 
+## Jobs: without an HTTP request
+
+A Job runs a chain of workloads on a schedule, or once for every message a
+subscription delivers. Put Jobs in the `jobs/` folder.
+
+```yaml
+apiVersion: iot.phz/v1
+kind: Job
+metadata:
+  name: counter-to-broker
+spec:
+  trigger:
+    every: 30s                       # or  cron: "*/5 * * * *"
+  pipeline:
+    - selector: {matchLabels: {package: lasair-counter, action: sample-data}}
+    - selector: {matchLabels: {app: broker, action: publish-reading}}
+  timeout: 1m                        # longest one run may take (the default)
+```
+
+- Each step picks exactly one workload by label, like a route does.
+- A step receives what the step before it produced: the device's name as
+  `.Data.device` and the result as `.Data.output`. A step's own `params`
+  and `data` are fixed inputs.
+- When the first step of a scheduled job matches several devices and names
+  none (`device: lasair-02`), the job runs once per device.
+- A failing step is counted, logged and shown in the status; the job keeps
+  running.
+
+To react to incoming data, trigger the job with a subscription workload
+(a *stream* kind, such as MQTT `Subscribe`):
+
+```yaml
+spec:
+  trigger:
+    subscribe:
+      selector: {matchLabels: {app: broker, action: listen-commands}}
+  pipeline:
+    - selector: {matchLabels: {app: balance, action: show-text}}
+```
+
+The first step sees each message as `.Data.output` (for MQTT:
+`.Data.output.topic` and `.Data.output.payload`). A lost subscription is
+set up again, with a growing pause between attempts. If the pipeline is
+slower than the messages arrive, up to 256 wait in a queue and the rest are
+dropped and counted.
+
+Stream kinds cannot be HTTP routes.
+
+## Simulators
+
+A Simulator is a stand-in for a device that the agent runs itself. Put
+them in the `simulators/` folder.
+
+```yaml
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: lasair-sim
+spec:
+  protocol: modbus
+  listen: 127.0.0.1:0        # the default; port 0 picks a free one
+  autoStart: true            # the default
+  config:
+    inputRegisters:
+      - {address: 204, registers: 7, string: "SN12345"}
+      - {address: 200, values: [14, 11, 2025]}
+      - {address: 222, type: uint32, value: 283}
+    coils:
+      - {address: 0, value: true}
+```
+
+Simulators start before the Devices are read, so a Device can point at one
+whatever port it got:
+
+```yaml
+spec:
+  protocol: modbus
+  address: {{ (index .Simulator "lasair-sim").address | quote }}
+```
+
+Or fall back to the simulator only when no real address is configured:
+
+```yaml
+  address: {{ Read .Values "lasairAddress" (index .Simulator "lasair-sim").address | quote }}
+```
+
+| `protocol` | `config` |
+|---|---|
+| `modbus` | `transport` (`tcp` or `rtu-over-tcp`), `inputRegisters`, `holdingRegisters` (entries with `address` and `values`, or `string` + `registers`, or `value` + `type`), `coils`, `discreteInputs` (entries with `address` and `value` or `values`) |
+| `telnet`, `scpi`, `line` | `replies` (command → reply), `patterns` (list of `match` regular expression and `reply`, where `$1` is the first group), `default` (reply to anything else; omit to stay silent) |
+| `http` | `routes`: list of `method`, `path`, `status`, and `json` or `text` |
+| from a simulator package | whatever that simulator documents (see [sdk.md](sdk.md)) |
+
+A simulator listens on `127.0.0.1` only, unless the operator starts the
+agent with `-simulators-any-address`.
+
+Simulators can be switched off and on while the agent runs - from the
+dashboard or the API (see [operations.md](operations.md)) - to rehearse a
+device failure. A simulator that was given a free port keeps it.
+
 ## Run it
 
 ```bash
 go run . \
   -services userspec/services -workloads userspec/workloads -devices userspec/devices \
-  -configmaps userspec/configmap -secrets userspec/secrets -values userspec/values
+  -configmaps userspec/configmap -secrets userspec/secrets -values userspec/values \
+  -jobs userspec/jobs -simulators userspec/simulators
 ```
 
 These are the defaults, so from `iot_engine/` a plain `go run .` does the
-same. `-schema` and `-bindings` replace the built-in schemas and template
+same. To run several tenants, see [tenants.md](tenants.md). `-schema` and `-bindings` replace the built-in schemas and template
 blocks. The agent listens on `AppHost`:`AppPort` (default `0.0.0.0:8790`);
 see `.env.example` for all environment variables the samples read.

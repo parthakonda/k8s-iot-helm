@@ -26,6 +26,7 @@ import (
 	"iot_engine/packages"
 	"iot_engine/pistons"
 	"iot_engine/resolvers"
+	"iot_engine/simulators"
 )
 
 var log = helpers.Logger("PLATFORM")
@@ -152,6 +153,10 @@ func (p *Platform) startPlugins() error {
 		return fmt.Errorf("plugins: %v", err)
 	}
 	for _, pkg := range installed {
+		if pkg.Type == packages.TypeSimulator && len(pkg.Command) > 0 {
+			simulators.RegisterProgram(pkg)
+			log.Infow("simulator program registered", "package", pkg.Name, "protocols", pkg.Protocols)
+		}
 		if pkg.Type != packages.TypeDriver {
 			continue
 		}

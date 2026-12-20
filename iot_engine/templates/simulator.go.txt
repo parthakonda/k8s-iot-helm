@@ -1,0 +1,62 @@
+// Simulator for NAME devices, built with the IoT agent SDK.
+//
+// As generated it is a text device: it answers each line it receives from
+// the "replies" in its Simulator manifest. Change serve to play your device.
+package main
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"net"
+	"strings"
+
+	iotsdk "github.com/parthakonda/k8s-iot-helm/sdk/go"
+)
+
+// start begins listening and returns the address. It must not block, and
+// must stop when ctx is done (the agent switched the simulator off).
+func start(ctx context.Context, request iotsdk.SimulatorRequest) (string, error) {
+	replies := map[string]string{}
+	configured, _ := request.Config["replies"].(map[string]interface{})
+	for command, reply := range configured {
+		replies[command] = fmt.Sprint(reply)
+	}
+	listener, err := net.Listen("tcp", request.Listen)
+	if err != nil {
+		return "", err
+	}
+	go func() {
+		<-ctx.Done()
+		listener.Close()
+	}()
+	go func() {
+		for {
+			connection, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go serve(ctx, connection, replies)
+		}
+	}()
+	return listener.Addr().String(), nil
+}
+
+func serve(ctx context.Context, connection net.Conn, replies map[string]string) {
+	defer connection.Close()
+	go func() {
+		<-ctx.Done()
+		connection.Close()
+	}()
+	lines := bufio.NewScanner(connection)
+	for lines.Scan() {
+		command := strings.TrimSpace(lines.Text())
+		reply, known := replies[command]
+		if !known {
+			reply = "ERROR unknown command"
+		}
+		fmt.Fprintf(connection, "%s\r\n", reply)
+	}
+}
+
+func main() { iotsdk.ServeSimulator(start) }

@@ -1,0 +1,57 @@
+"""Driver for the NAME protocol, built with the IoT agent SDK.
+
+As generated it is a working driver for a pretend device that keeps values
+in memory, so you can install and call it before changing a line. Then
+replace the body of execute with real traffic to the device's address.
+"""
+
+import iotsdk
+
+KEY = {"type": "string", "minLength": 1, "description": "Name of the value."}
+
+
+class Conn(iotsdk.Conn):
+    """The session with one device."""
+
+    def __init__(self, device):
+        self.device = device
+        self.values = {}  # TODO: replace with a real connection
+
+    def execute(self, call):
+        spec = call.get("spec") or {}
+        if call["kind"] == "Read":
+            # TODO: ask the device at self.device["address"] instead.
+            if spec["key"] not in self.values:
+                raise iotsdk.NotFound("device %s has no value %r" % (self.device["name"], spec["key"]))
+            return self.values[spec["key"]]
+        if call["kind"] == "Write":
+            self.values[spec["key"]] = spec["value"]
+            return spec["value"]
+        raise iotsdk.CallError("NAME does not support kind %r" % call["kind"])
+        # When the device cannot be reached, raise iotsdk.DeviceError(...),
+        # or iotsdk.DeviceTimeout(...) when it did not answer in time.
+
+
+class Driver(iotsdk.Driver):
+    protocol = "NAME"
+    # The agent checks every workload against these schemas before the
+    # driver sees it.
+    kinds = [
+        iotsdk.Kind("Read", "Returns the value stored under a key.",
+                    spec={"required": ["key"], "additionalProperties": False, "properties": {"key": KEY}}),
+        iotsdk.Kind("Write", "Stores a value under a key.",
+                    spec={"required": ["key", "value"], "additionalProperties": False,
+                          "properties": {"key": KEY, "value": {}}}),
+    ]
+
+    def open(self, device):
+        # Do not connect here: connect on first use, so that an offline
+        # device does not stop the agent from starting.
+        unknown = set(device.get("options") or {}) - {"timeout"}
+        if unknown:
+            raise ValueError("unknown option(s) %s (known: timeout)" % ", ".join(sorted(unknown)))
+        return Conn(device)
+
+
+if __name__ == "__main__":
+    iotsdk.serve(Driver())

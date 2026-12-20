@@ -1,0 +1,102 @@
+// Driver for the NAME protocol, built with the IoT agent SDK.
+//
+// As generated it is a working driver for a pretend device that keeps values
+// in memory, so you can build, install and call it before changing a line.
+// Then replace the body of Execute with real traffic to device.Address.
+package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	iotsdk "github.com/parthakonda/k8s-iot-helm/sdk/go"
+)
+
+type driver struct{}
+
+// Describe names the protocol and lists what it can do. Workloads address
+// these kinds as:
+//
+//	apiVersion: NAME.iot.phz/v1
+//	kind: Read
+func (driver) Describe() iotsdk.Description {
+	key := map[string]interface{}{"type": "string", "minLength": 1, "description": "Name of the value."}
+	return iotsdk.Description{
+		Protocol: "NAME",
+		Kinds: []iotsdk.Kind{
+			{
+				Name:        "Read",
+				Description: "Returns the value stored under a key.",
+				// The agent checks every workload against this schema
+				// before your driver sees it.
+				Spec: map[string]interface{}{
+					"required":             []string{"key"},
+					"additionalProperties": false,
+					"properties":           map[string]interface{}{"key": key},
+				},
+			},
+			{
+				Name:        "Write",
+				Description: "Stores a value under a key.",
+				Spec: map[string]interface{}{
+					"required":             []string{"key", "value"},
+					"additionalProperties": false,
+					"properties":           map[string]interface{}{"key": key, "value": map[string]interface{}{}},
+				},
+			},
+		},
+	}
+}
+
+// Open checks a device's settings. Do not connect here: connect on first
+// use, so that an offline device does not stop the agent from starting.
+func (driver) Open(device iotsdk.Device) (iotsdk.Conn, error) {
+	timeout := 5 * time.Second
+	for name, value := range device.Options {
+		switch name {
+		case "timeout":
+			text, _ := value.(string)
+			parsed, err := time.ParseDuration(text)
+			if err != nil {
+				return nil, fmt.Errorf("option timeout: %q is not a duration such as \"5s\"", value)
+			}
+			timeout = parsed
+		default:
+			// Refusing unknown options catches typos when the agent starts.
+			return nil, fmt.Errorf("unknown option %q (known: timeout)", name)
+		}
+	}
+	return &conn{device: device, timeout: timeout, values: map[string]interface{}{}}, nil
+}
+
+// conn is the session with one device. The agent never runs two Execute
+// calls on the same conn at once.
+type conn struct {
+	device  iotsdk.Device
+	timeout time.Duration
+	values  map[string]interface{} // TODO: replace with a real connection
+}
+
+func (c *conn) Execute(ctx context.Context, call iotsdk.Call) (interface{}, error) {
+	key, _ := call.Spec["key"].(string)
+	switch call.Kind {
+	case "Read":
+		// TODO: ask the device at c.device.Address instead.
+		value, found := c.values[key]
+		if !found {
+			return nil, iotsdk.NotFoundf("device %s has no value %q", c.device.Name, key)
+		}
+		return value, nil
+	case "Write":
+		c.values[key] = call.Spec["value"]
+		return call.Spec["value"], nil
+	}
+	return nil, iotsdk.CallErrorf("NAME does not support kind %q", call.Kind)
+	// When the device cannot be reached, return iotsdk.DeviceError(err), or
+	// iotsdk.DeviceTimeout(err) when it did not answer in time.
+}
+
+func (c *conn) Close() error { return nil }
+
+func main() { iotsdk.Serve(driver{}) }

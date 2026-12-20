@@ -197,6 +197,11 @@ func Install(content []byte, target Target) (*packages.Package, []string, error)
 		return nil, nil, err
 	}
 	switch pkg.Type {
+	case packages.TypeSimulator:
+		if len(pkg.Command) == 0 {
+			break // manifests only: handled below
+		}
+		fallthrough // a simulator program lives with the drivers
 	case packages.TypeDriver, packages.TypeApp:
 		root := target.Plugins
 		if pkg.Type == packages.TypeApp {

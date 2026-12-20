@@ -118,6 +118,20 @@ func newFleet(t *testing.T, files map[string]string, pluginsDir string) *fleet {
 	return &fleet{t: t, root: root, agent: agent, handler: api.NewRouter(agent, adminToken)}
 }
 
+// singleAgent runs a single-tenant agent over one manifest folder.
+func singleAgent(t *testing.T, root string) (*platform.Platform, http.Handler) {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	agent, err := platform.New(platform.Options{
+		Schemas: folder("", "spec/schemas"), Bindings: folder("", "spec/protocols"), Single: singleDirs(root),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(agent.Close)
+	return agent, api.NewRouter(agent, adminToken)
+}
+
 func (f *fleet) do(method, path, key string) (int, map[string]interface{}, string) {
 	f.t.Helper()
 	request := httptest.NewRequest(method, path, nil)

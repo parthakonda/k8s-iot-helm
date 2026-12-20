@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT store</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>IoT store</h1>
+  <p class="muted">Drivers, device packages, simulators and apps for the IoT agent.</p>
+</header>
+<main>
+  <form id="filters" role="search">
+    <label for="search">Search</label>
+    <input id="search" type="search" placeholder="modbus, balance, mqtt…">
+    <label for="type">Type</label>
+    <select id="type">
+      <option value="">All types</option>
+      <option value="driver">Drivers</option>
+      <option value="device">Device packages</option>
+      <option value="simulator">Simulators</option>
+      <option value="app">Apps</option>
+    </select>
+  </form>
+  <p id="count" class="muted" aria-live="polite"></p>
+  <div id="packages"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

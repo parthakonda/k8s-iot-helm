@@ -133,3 +133,14 @@ func GetAllFuncMaps() map[string]interface{} {
 }
 
 var FuncMap = template.FuncMap(GetAllFuncMaps())
+
+// SandboxFuncMap is FuncMap without the functions that reach outside the
+// manifests: the process environment and the network. Use it for tenants
+// that must not see the host's settings.
+func SandboxFuncMap() template.FuncMap {
+	functions := GetAllFuncMaps()
+	for _, name := range []string{"env", "expandenv", "getHostByName"} {
+		delete(functions, name)
+	}
+	return template.FuncMap(functions)
+}

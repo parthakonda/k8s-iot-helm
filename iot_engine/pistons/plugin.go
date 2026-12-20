@@ -31,6 +31,7 @@ type Plugin struct {
 
 	lock       sync.Mutex
 	process    *exec.Cmd
+	exited     chan struct{} // closed when the current program has ended
 	stdin      io.WriteCloser
 	generation int64 // counts starts; a Conn re-opens when it changes
 	nextID     int64
@@ -69,18 +70,17 @@ func StartPlugin(pkg *packages.Package) (*Plugin, error) {
 func (p *Plugin) Stop() {
 	p.lock.Lock()
 	p.stopped = true
-	stdin, process := p.stdin, p.process
+	stdin, process, exited := p.stdin, p.process, p.exited
 	p.lock.Unlock()
 	if stdin != nil {
 		stdin.Close() // the SDK shuts down when its input closes
 	}
 	if process != nil {
-		done := make(chan struct{})
-		go func() { process.Wait(); close(done) }()
 		select {
-		case <-done:
+		case <-exited:
 		case <-time.After(3 * time.Second):
 			process.Process.Kill()
+			<-exited
 		}
 	}
 }
@@ -124,7 +124,8 @@ func (p *Plugin) start() error {
 	if err := process.Start(); err != nil {
 		return fmt.Errorf("cannot start %s: %v", program, err)
 	}
-	p.process, p.stdin = process, stdin
+	exited := make(chan struct{})
+	p.process, p.stdin, p.exited = process, stdin, exited
 	p.generation++
 	p.pending = map[int64]chan iotsdk.Message{}
 	p.streams = map[int64]*pluginStream{}
@@ -136,12 +137,12 @@ func (p *Plugin) start() error {
 			pluginLog.Infow(scanner.Text(), "plugin", p.Package.Name)
 		}
 	}()
-	go p.read(stdout, process, generation)
+	go p.read(stdout, process, generation, exited)
 	return nil
 }
 
 // read handles everything the plugin sends until its output closes.
-func (p *Plugin) read(stdout io.Reader, process *exec.Cmd, generation int64) {
+func (p *Plugin) read(stdout io.Reader, process *exec.Cmd, generation int64, exited chan struct{}) {
 	reader := bufio.NewReaderSize(stdout, 1<<16)
 	for {
 		line, err := reader.ReadBytes('\n')
@@ -155,7 +156,9 @@ func (p *Plugin) read(stdout io.Reader, process *exec.Cmd, generation int64) {
 			break
 		}
 	}
+	// This is the only place that waits for the program.
 	process.Wait()
+	defer close(exited)
 
 	// The program is gone: fail whatever was waiting for it.
 	p.lock.Lock()

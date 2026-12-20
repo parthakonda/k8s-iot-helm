@@ -127,6 +127,19 @@ func (r *Registry) Add(driver Driver) error {
 	return nil
 }
 
+// Only returns a registry limited to the given protocols.
+func (r *Registry) Only(protocols []string) *Registry {
+	r.lock.RLock()
+	defer r.lock.RUnlock()
+	limited := &Registry{drivers: map[string]Driver{}}
+	for _, protocol := range protocols {
+		if driver, found := r.drivers[strings.ToLower(protocol)]; found {
+			limited.drivers[strings.ToLower(protocol)] = driver
+		}
+	}
+	return limited
+}
+
 // Lookup returns the driver of a protocol.
 func (r *Registry) Lookup(protocol string) (Driver, bool) {
 	r.lock.RLock()

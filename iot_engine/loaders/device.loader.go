@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"strings"
+	"text/template"
 
 	"iot_engine/configs"
 	"iot_engine/pistons"
@@ -23,8 +24,8 @@ import (
 //	  options: {slaveId: 238, timeout: 5s}
 //
 // A Device may use .Values, .ConfigMap and .Secret.
-func LoadDevices(fsys fs.FS, schemas *resolvers.Schemas, data map[string]interface{}) ([]pistons.Device, error) {
-	manifests, err := LoadManifests(fsys, configs.DeviceKind, schemas, data)
+func LoadDevices(fsys fs.FS, schemas *resolvers.Schemas, data map[string]interface{}, functions template.FuncMap) ([]pistons.Device, error) {
+	manifests, err := LoadManifests(fsys, configs.DeviceKind, schemas, data, functions)
 	if err != nil {
 		return nil, fmt.Errorf("device %v", err)
 	}

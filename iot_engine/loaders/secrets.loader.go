@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io/fs"
+	"text/template"
 
 	"iot_engine/configs"
 	"iot_engine/resolvers"
@@ -33,8 +34,8 @@ func decodeMap(values map[string]interface{}, path string) error {
 // LoadSecrets reads the Secrets under fsys, keyed by metadata.name and
 // available to templates as .Secret.<name>.<key>. As in Kubernetes, "data"
 // holds base64 values and "stringData" holds plain text; stringData wins.
-func LoadSecrets(fsys fs.FS, schemas *resolvers.Schemas, values map[string]interface{}) (map[string]map[string]interface{}, error) {
-	manifests, err := LoadManifests(fsys, configs.SecretKind, schemas, map[string]interface{}{"Values": values})
+func LoadSecrets(fsys fs.FS, schemas *resolvers.Schemas, values map[string]interface{}, functions template.FuncMap) (map[string]map[string]interface{}, error) {
+	manifests, err := LoadManifests(fsys, configs.SecretKind, schemas, map[string]interface{}{"Values": values}, functions)
 	if err != nil {
 		return nil, fmt.Errorf("secret %v", err)
 	}

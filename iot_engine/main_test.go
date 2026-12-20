@@ -20,8 +20,8 @@ import (
 	"github.com/gin-gonic/gin"
 	_ "github.com/lib/pq"
 
-	"iot_engine/api/router"
-	"iot_engine/engine"
+	"iot_engine/api"
+	"iot_engine/platform"
 	"iot_engine/simulators"
 )
 
@@ -32,6 +32,7 @@ type bench struct {
 	t       *testing.T
 	lasair  *simulators.Modbus
 	balance *simulators.Telnet
+	agent   *platform.Platform
 	handler http.Handler
 }
 
@@ -93,21 +94,22 @@ func newBench(t *testing.T) *bench {
 		setAddress("DBHost", "DBPort", "127.0.0.1:1") // nothing listens here
 	}
 
-	agent, err := engine.Load(engine.Options{
-		Schemas:    folder("", "spec/schemas"),
-		Bindings:   folder("", "spec/protocols"),
-		Services:   os.DirFS("userspec/services"),
-		Workloads:  os.DirFS("userspec/workloads"),
-		Devices:    os.DirFS("userspec/devices"),
-		ConfigMaps: os.DirFS("userspec/configmap"),
-		Secrets:    os.DirFS("userspec/secrets"),
-		Values:     os.DirFS("userspec/values"),
+	agent, err := platform.New(platform.Options{
+		Schemas:  folder("", "spec/schemas"),
+		Bindings: folder("", "spec/protocols"),
+		Single:   singleDirs("userspec"),
 	})
 	if err != nil {
 		t.Fatalf("the sample manifests do not load: %v", err)
 	}
 	t.Cleanup(agent.Close)
-	return &bench{t: t, lasair: lasair, balance: balance, handler: router.ExtendedRouter(agent)}
+	agent.Start()
+	return &bench{t: t, lasair: lasair, balance: balance, agent: agent, handler: api.NewRouter(agent, "test-admin-token")}
+}
+
+func singleDirs(root string) *platform.Dirs {
+	dirs := platform.DirsUnder(root)
+	return &dirs
 }
 
 type reply struct {

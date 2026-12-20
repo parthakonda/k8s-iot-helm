@@ -29,49 +29,52 @@ type ErrorBody struct {
 	Details []string `json:"details,omitempty"`
 }
 
-// DynamicController serves one service: it collects the request's inputs,
-// runs the service's workload and writes the result.
-func DynamicController(agent *engine.Engine, service *resolvers.Service) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		request := engine.Request{Method: c.Request.Method, Params: map[string]interface{}{}}
-		for key, values := range c.Request.URL.Query() {
-			if len(values) > 0 {
-				request.Params[key] = values[0]
-			}
+// Serve answers one request for one service: it collects the request's
+// inputs, runs the service's workload and writes the result. It returns the
+// HTTP status it answered with.
+func Serve(c *gin.Context, agent *engine.Engine, service *resolvers.Service, pathParams map[string]string) int {
+	request := engine.Request{Method: c.Request.Method, Params: map[string]interface{}{}}
+	for key, values := range c.Request.URL.Query() {
+		if len(values) > 0 {
+			request.Params[key] = values[0]
 		}
-		// Path parameters win over query parameters of the same name.
-		for _, parameter := range c.Params {
-			request.Params[parameter.Key] = parameter.Value
-		}
-		if device, named := request.Params[configs.DeviceParam].(string); named {
-			request.Device = device
-			delete(request.Params, configs.DeviceParam)
-		}
-
-		data, err := readBody(c)
-		if err != nil {
-			fail(c, service, err)
-			return
-		}
-		request.Data = data
-		if service.BodySchema != nil {
-			document := map[string]interface{}{}
-			if data != nil {
-				document = data
-			}
-			if problems := helpers.Validate(service.BodySchema, document); len(problems) > 0 {
-				fail(c, service, &engine.InputError{Message: "the request body does not match the service's schema", Details: problems})
-				return
-			}
-		}
-
-		result, err := agent.Execute(c.Request.Context(), service.Workload, request)
-		if err != nil {
-			fail(c, service, err)
-			return
-		}
-		c.JSON(http.StatusOK, result)
 	}
+	// Path parameters win over query parameters of the same name.
+	for key, value := range pathParams {
+		request.Params[key] = value
+	}
+	if device, named := request.Params[configs.DeviceParam].(string); named {
+		request.Device = device
+		delete(request.Params, configs.DeviceParam)
+	}
+
+	data, err := readBody(c)
+	if err != nil {
+		return fail(c, service, err)
+	}
+	request.Data = data
+	if service.BodySchema != nil {
+		document := map[string]interface{}{}
+		if data != nil {
+			document = data
+		}
+		if problems := helpers.Validate(service.BodySchema, document); len(problems) > 0 {
+			return fail(c, service, &engine.InputError{Message: "the request body does not match the service's schema", Details: problems})
+		}
+	}
+
+	result, err := agent.Execute(c.Request.Context(), service.Workload, request)
+	if err != nil {
+		return fail(c, service, err)
+	}
+	c.JSON(http.StatusOK, result)
+	return http.StatusOK
+}
+
+// Error writes an error response in the common shape.
+func Error(c *gin.Context, status int, message string, details ...string) int {
+	c.JSON(status, gin.H{"error": ErrorBody{Message: message, Details: details}})
+	return status
 }
 
 // readBody decodes an optional JSON object body.
@@ -91,7 +94,7 @@ func readBody(c *gin.Context) (map[string]interface{}, error) {
 }
 
 // fail maps an error onto a status code and writes it.
-func fail(c *gin.Context, service *resolvers.Service, err error) {
+func fail(c *gin.Context, service *resolvers.Service, err error) int {
 	status, body := describe(err)
 	fields := []interface{}{
 		"requestId", c.GetString(middlewares.RequestIDHeader),
@@ -108,6 +111,7 @@ func fail(c *gin.Context, service *resolvers.Service, err error) {
 		log.Warnw("device unavailable", fields...)
 	}
 	c.JSON(status, gin.H{"error": body})
+	return status
 }
 
 func describe(err error) (int, ErrorBody) {

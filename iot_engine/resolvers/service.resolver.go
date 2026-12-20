@@ -152,3 +152,39 @@ func bodySchema(document, operation map[string]interface{}) (*gojsonschema.Schem
 	}
 	return compiled, nil
 }
+
+// Match reports whether a request path fits the service's path, and returns
+// the values of its {parameters}.
+func (s *Service) Match(path string) (map[string]string, bool) {
+	want := strings.Split(strings.Trim(s.Path, "/"), "/")
+	got := strings.Split(strings.Trim(path, "/"), "/")
+	if len(want) != len(got) {
+		return nil, false
+	}
+	params := map[string]string{}
+	for index, segment := range want {
+		if strings.HasPrefix(segment, "{") && strings.HasSuffix(segment, "}") {
+			if got[index] == "" {
+				return nil, false
+			}
+			params[segment[1:len(segment)-1]] = got[index]
+			continue
+		}
+		if segment != got[index] {
+			return nil, false
+		}
+	}
+	return params, true
+}
+
+// Literals counts the fixed segments of the path. When two services match
+// a request, the one with more fixed segments wins.
+func (s *Service) Literals() int {
+	count := 0
+	for _, segment := range strings.Split(strings.Trim(s.Path, "/"), "/") {
+		if !strings.HasPrefix(segment, "{") {
+			count++
+		}
+	}
+	return count
+}

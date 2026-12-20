@@ -35,7 +35,7 @@ type Manifest struct {
 // into documents, validates each against the schema of its kind and returns
 // the ones of the wanted kind. Any other kind is an error, so that a file
 // dropped in the wrong folder does not go unnoticed.
-func LoadManifests(fsys fs.FS, kind string, schemas *resolvers.Schemas, data map[string]interface{}) ([]Manifest, error) {
+func LoadManifests(fsys fs.FS, kind string, schemas *resolvers.Schemas, data map[string]interface{}, functions template.FuncMap) ([]Manifest, error) {
 	files, err := helpers.ReadFiles(fsys, ".yaml", ".yml")
 	if err != nil {
 		return nil, err
@@ -43,7 +43,7 @@ func LoadManifests(fsys fs.FS, kind string, schemas *resolvers.Schemas, data map
 	var manifests []Manifest
 	names := map[string]string{}
 	for _, file := range files {
-		rendered, err := render(file, data)
+		rendered, err := render(file, data, functions)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %v", file.Name, err)
 		}
@@ -80,8 +80,11 @@ func LoadManifests(fsys fs.FS, kind string, schemas *resolvers.Schemas, data map
 
 // render executes a manifest as a template. A reference to something that
 // does not exist is an error, not an empty string.
-func render(file helpers.File, data map[string]interface{}) (string, error) {
-	parsed, err := template.New(file.Name).Option("missingkey=error").Funcs(contrib.FuncMap).Parse(file.Content)
+func render(file helpers.File, data map[string]interface{}, functions template.FuncMap) (string, error) {
+	if functions == nil {
+		functions = contrib.FuncMap
+	}
+	parsed, err := template.New(file.Name).Option("missingkey=error").Funcs(functions).Parse(file.Content)
 	if err != nil {
 		return "", err
 	}

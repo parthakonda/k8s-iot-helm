@@ -112,11 +112,7 @@ type stepRef struct {
 }
 
 func loadJobs(fsys fs.FS, engine *Engine) ([]*Job, error) {
-	manifests, err := loaders.LoadManifests(fsys, "Job", engine.Schemas, map[string]interface{}{
-		"Values":    engine.Values,
-		"ConfigMap": generic(engine.ConfigMaps),
-		"Secret":    generic(engine.Secrets),
-	})
+	manifests, err := loaders.LoadManifests(fsys, "Job", engine.Schemas, engine.staticData(), engine.functions)
 	if err != nil {
 		return nil, fmt.Errorf("job %v", err)
 	}

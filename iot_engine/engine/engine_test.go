@@ -73,6 +73,7 @@ func loadWith(files map[string]string, adjust func(*Options)) (*Engine, error) {
 		Workloads:  sub("workloads"),
 		Services:   sub("services"),
 		Jobs:       sub("jobs"),
+		Simulators: sub("simulators"),
 	}
 	if adjust != nil {
 		adjust(&options)

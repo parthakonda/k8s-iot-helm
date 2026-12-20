@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"strings"
 	"sync"
+	"text/template"
 	"time"
 
 	"iot_engine/configs"
@@ -30,6 +31,15 @@ type Options struct {
 	Workloads  fs.FS
 	Services   fs.FS
 	Jobs       fs.FS // optional
+	Simulators fs.FS // optional
+
+	// Functions is the template function set. Nil means all of them;
+	// contrib.SandboxFuncMap hides the host's environment from manifests.
+	Functions template.FuncMap
+	// SimulatorsAnyAddress lets simulators listen beyond this machine.
+	SimulatorsAnyAddress bool
+	// DryRun checks everything but starts nothing: simulators stay off.
+	DryRun bool
 
 	// Drivers is the set of drivers to use. Nil means the built-in ones.
 	Drivers *pistons.Registry
@@ -121,12 +131,14 @@ type Engine struct {
 	Workloads  []*resolvers.Workload
 	Services   []*resolvers.Service
 
-	Jobs []*Job
+	Jobs       []*Job
+	Simulators []*Simulator
 
-	drivers *pistons.Registry
-	targets map[*resolvers.Workload][]*Device
-	stop    context.CancelFunc // stops the jobs
-	running sync.WaitGroup
+	drivers   *pistons.Registry
+	functions template.FuncMap
+	targets   map[*resolvers.Workload][]*Device
+	stop      context.CancelFunc // stops the jobs
+	running   sync.WaitGroup
 }
 
 // Load reads and cross-checks every manifest. It fails on the first
@@ -153,18 +165,28 @@ func Load(options Options) (*Engine, error) {
 	if engine.Values, err = loaders.LoadValues(options.Values); err != nil {
 		return nil, err
 	}
-	if engine.ConfigMaps, err = loaders.LoadConfigMaps(options.ConfigMaps, engine.Schemas, engine.Values); err != nil {
+	if engine.ConfigMaps, err = loaders.LoadConfigMaps(options.ConfigMaps, engine.Schemas, engine.Values, options.Functions); err != nil {
 		return nil, err
 	}
-	if engine.Secrets, err = loaders.LoadSecrets(options.Secrets, engine.Schemas, engine.Values); err != nil {
+	if engine.Secrets, err = loaders.LoadSecrets(options.Secrets, engine.Schemas, engine.Values, options.Functions); err != nil {
 		return nil, err
 	}
 
-	declared, err := loaders.LoadDevices(options.Devices, engine.Schemas, map[string]interface{}{
-		"Values":    engine.Values,
-		"ConfigMap": generic(engine.ConfigMaps),
-		"Secret":    generic(engine.Secrets),
-	})
+	engine.functions = options.Functions
+	// From here on a failure must not leave simulators or sessions behind.
+	loaded := false
+	defer func() {
+		if !loaded {
+			engine.Close()
+		}
+	}()
+	if options.Simulators != nil {
+		if err = engine.loadSimulators(options.Simulators, options.SimulatorsAnyAddress, options.DryRun); err != nil {
+			return nil, err
+		}
+	}
+
+	declared, err := loaders.LoadDevices(options.Devices, engine.Schemas, engine.staticData(), options.Functions)
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +203,7 @@ func Load(options Options) (*Engine, error) {
 		engine.Devices = append(engine.Devices, &Device{Device: device, conn: conn, busy: make(chan struct{}, 1)})
 	}
 
-	library, err := loaders.LoadTemplates(options.Bindings)
+	library, err := loaders.LoadTemplates(options.Bindings, options.Functions)
 	if err != nil {
 		return nil, err
 	}
@@ -214,6 +236,7 @@ func Load(options Options) (*Engine, error) {
 	if len(engine.Services) == 0 && len(engine.Jobs) == 0 {
 		return nil, fmt.Errorf("no services and no jobs found: nothing to do")
 	}
+	loaded = true
 	return engine, nil
 }
 
@@ -246,6 +269,23 @@ func (e *Engine) Close() {
 	}
 	for _, device := range e.Devices {
 		device.conn.Close()
+	}
+	for _, simulator := range e.Simulators {
+		simulator.Stop()
+	}
+}
+
+// staticData is what the manifests rendered once at startup can refer to.
+func (e *Engine) staticData() map[string]interface{} {
+	simulators := map[string]interface{}{}
+	for _, simulator := range e.Simulators {
+		simulators[simulator.Name] = simulator.templateData()
+	}
+	return map[string]interface{}{
+		"Values":    e.Values,
+		"ConfigMap": generic(e.ConfigMaps),
+		"Secret":    generic(e.Secrets),
+		"Simulator": simulators,
 	}
 }
 

@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Simulator",
+  "description": "A stand-in for a device, run by the agent itself.",
+  "x-iot-group-version-kind": {
+    "group": "iot.phz",
+    "version": "v1",
+    "kind": "Simulator"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "iot.phz/v1"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "required": [
+        "protocol"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "description": "What to simulate: modbus, telnet, scpi, line, http, or a protocol added by a simulator package.",
+          "type": "string",
+          "minLength": 1
+        },
+        "listen": {
+          "description": "host:port to listen on. Port 0 picks a free one. Default 127.0.0.1:0.",
+          "type": "string"
+        },
+        "autoStart": {
+          "description": "Start with the agent (default true).",
+          "type": "boolean"
+        },
+        "config": {
+          "description": "What the simulated device holds or answers; depends on the protocol.",
+          "type": "object"
+        }
+      }
+    }
+  }
+}

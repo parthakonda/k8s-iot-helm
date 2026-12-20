@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edge manager</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>Edge manager</h1>
+  <p id="summary" class="muted">Not connected</p>
+  <button id="signout" hidden>Forget token</button>
+</header>
+<main>
+  <form id="login">
+    <label for="token">Manager token</label>
+    <input id="token" type="password" autocomplete="off" required>
+    <button type="submit">Connect</button>
+    <p id="login-error" class="bad" role="alert"></p>
+  </form>
+  <div id="content" hidden></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

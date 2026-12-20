@@ -1,0 +1,11 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: edge-manager
+spec:
+  type: app
+  version: 0.1.0
+  description: One page over many agents - which are reachable, which devices are down, which jobs fail - with a reload button per tenant.
+  author: k8s-iot-helm
+  license: MIT
+  command: ["./edge-manager"]

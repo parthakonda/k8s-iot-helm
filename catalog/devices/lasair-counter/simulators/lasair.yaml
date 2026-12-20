@@ -1,0 +1,17 @@
+# A stand-in for the counter, so the package works as soon as it is
+# installed. To use the real device, set lasairAddress in a values file:
+#
+#   lasairAddress: "192.168.2.15:1504"
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: lasair-sim
+spec:
+  protocol: modbus
+  config:
+    inputRegisters:
+      - {address: 2, registers: 8, string: "Lasair III 310C"}
+      - {address: 200, values: [14, 11, 2025]}        # calibration day, month, year
+      - {address: 204, registers: 7, string: "SN12345"}
+      - {address: 222, type: uint32, value: 283}      # flow rate
+      - {address: 248, registers: 23, string: "Clean room A"}

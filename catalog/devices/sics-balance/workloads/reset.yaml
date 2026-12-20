@@ -1,0 +1,13 @@
+apiVersion: telnet.iot.phz/v1
+kind: Read
+metadata:
+  name: balance-reset
+  labels:
+    package: sics-balance
+    action: reset
+deviceSelector:
+  matchLabels:
+    model: sics-balance
+spec:
+  command:
+    value: "@"

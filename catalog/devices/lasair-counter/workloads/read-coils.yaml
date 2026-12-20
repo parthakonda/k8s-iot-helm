@@ -1,0 +1,17 @@
+apiVersion: modbus.iot.phz/v1
+kind: ReadCoil
+metadata:
+  name: lasair-read-coils
+  labels:
+    package: lasair-counter
+    action: read-coils
+deviceSelector:
+  matchLabels:
+    model: lasair
+inputs:
+  params:
+    address: {type: integer, minimum: 0, maximum: 65535, default: 1}
+    count:   {type: integer, minimum: 1, maximum: 2000, default: 1}
+spec:
+  start: {{ .Params.address }}
+  quantity: {{ .Params.count }}

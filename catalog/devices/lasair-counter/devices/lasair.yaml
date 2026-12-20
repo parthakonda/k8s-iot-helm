@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: lasair-01
+  labels:
+    model: lasair
+spec:
+  protocol: modbus
+  address: {{ Read .Values "lasairAddress" (index .Simulator "lasair-sim").address | quote }}
+  options:
+    slaveId: 238
+    timeout: 5s

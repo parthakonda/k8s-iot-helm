@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Device
+metadata:
+  name: balance-01
+  labels:
+    model: sics-balance
+spec:
+  protocol: telnet
+  address: {{ Read .Values "balanceAddress" (index .Simulator "balance-sim").address | quote }}
+  options:
+    timeout: 5s
+    onConnect: "@"   # reset the balance when the connection opens

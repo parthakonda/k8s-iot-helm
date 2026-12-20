@@ -1,0 +1,13 @@
+apiVersion: telnet.iot.phz/v1
+kind: Read
+metadata:
+  name: balance-version
+  labels:
+    package: sics-balance
+    action: version
+deviceSelector:
+  matchLabels:
+    model: sics-balance
+spec:
+  command:
+    value: "I1"

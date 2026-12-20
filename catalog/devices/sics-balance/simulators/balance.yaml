@@ -1,0 +1,19 @@
+# A stand-in for the balance. To use the real one, set balanceAddress in a
+# values file:
+#
+#   balanceAddress: "192.168.8.22:8014"
+apiVersion: iot.phz/v1
+kind: Simulator
+metadata:
+  name: balance-sim
+spec:
+  protocol: telnet
+  config:
+    replies:
+      "@": 'I4 A "B123456789"'
+      I1: 'I1 A "01" "2.30" "2.22" "2.33" "2.20"'
+      I2: 'I2 A "XS204 220.0090 g"'
+      SI: "S D      12.3456 g"
+    patterns:
+      - {match: '^D ".*"$', reply: "D A"}
+    default: ES

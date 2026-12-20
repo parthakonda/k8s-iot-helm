@@ -1,0 +1,11 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: sics-balance
+spec:
+  type: device
+  version: 1.0.0
+  description: Laboratory balance speaking the SICS command set over TCP - weight, identification, display text. Brings a simulator, so it runs without hardware.
+  author: k8s-iot-helm
+  license: MIT
+  protocols: [telnet]

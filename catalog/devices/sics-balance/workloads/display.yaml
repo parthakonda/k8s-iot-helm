@@ -1,0 +1,20 @@
+apiVersion: telnet.iot.phz/v1
+kind: Read
+metadata:
+  name: balance-display
+  labels:
+    package: sics-balance
+    action: display
+deviceSelector:
+  matchLabels:
+    model: sics-balance
+inputs:
+  data:
+    message:
+      type: string
+      required: true
+      maxLength: 40
+      pattern: '^[^"\r\n]*$'   # no quotes or line breaks: they would end the command
+spec:
+  command:
+    value: {{ printf "D \"%s\"" .Data.message | toJson }}

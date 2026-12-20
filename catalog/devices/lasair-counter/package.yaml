@@ -1,0 +1,11 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: lasair-counter
+spec:
+  type: device
+  version: 1.0.0
+  description: Particle counter over Modbus TCP - device info, sampling control and raw register access. Brings a simulator, so it runs without hardware.
+  author: k8s-iot-helm
+  license: MIT
+  protocols: [modbus]

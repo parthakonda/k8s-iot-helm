@@ -1,0 +1,99 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "SICS balance",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/balance/weight": {
+      "get": {
+        "summary": "Current weight",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "sics-balance",
+              "action": "weight"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/balance/identify": {
+      "get": {
+        "summary": "Model and capacity",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "sics-balance",
+              "action": "identify"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/balance/version": {
+      "get": {
+        "summary": "Software versions",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "sics-balance",
+              "action": "version"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/balance/reset": {
+      "post": {
+        "summary": "Reset the balance",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "sics-balance",
+              "action": "reset"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/balance/display": {
+      "post": {
+        "summary": "Show a text on the display",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "sics-balance",
+              "action": "display"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    }
+  }
+}

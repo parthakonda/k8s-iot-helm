@@ -1,0 +1,20 @@
+apiVersion: modbus.iot.phz/v1
+kind: Action
+metadata:
+  name: lasair-sample-data
+  labels:
+    package: lasair-counter
+    action: sample-data
+deviceSelector:
+  matchLabels:
+    model: lasair
+spec:
+  # "render" reads from the device while the manifest is rendered. Pipe text
+  # through toJson so that any character is safe in YAML.
+  return:
+    deviceInfo:
+      serialnumber: {{ render "ReadInputRegister" (dict "start" 204 "quantity" 7) | toJson }}
+      productname: {{ render "ReadInputRegister" (dict "start" 2 "quantity" 8) | toJson }}
+      locationname: {{ render "ReadInputRegister" (dict "start" 248 "quantity" 23) | toJson }}
+      calibrationdate: "{{ render "ReadInputRegister" (dict "start" 202 "type" "number") }}-{{ render "ReadInputRegister" (dict "start" 201 "type" "number") }}-{{ render "ReadInputRegister" (dict "start" 200 "type" "number") }}"
+      flowrate: {{ render "ReadInputRegister" (dict "start" 222 "quantity" 2 "type" "number") }}

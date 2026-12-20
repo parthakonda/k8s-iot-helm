@@ -1,0 +1,171 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Lasair particle counter",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/lasair/sample-data": {
+      "get": {
+        "summary": "Device information",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "lasair-counter",
+              "action": "sample-data"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/lasair/{device}/sample-data": {
+      "get": {
+        "summary": "Device information of one named counter",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "lasair-counter",
+              "action": "sample-data"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/lasair/start-sample": {
+      "post": {
+        "summary": "Start sampling",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "lasair-counter",
+              "action": "start-sample"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/lasair/stop-sample": {
+      "post": {
+        "summary": "Stop sampling",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "lasair-counter",
+              "action": "stop-sample"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/lasair/input-registers": {
+      "get": {
+        "summary": "Read input registers",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "lasair-counter",
+              "action": "read-input-registers"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/lasair/holding-registers": {
+      "get": {
+        "summary": "Read holding registers",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "lasair-counter",
+              "action": "read-holding-registers"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/lasair/coils": {
+      "get": {
+        "summary": "Read coils",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "lasair-counter",
+              "action": "read-coils"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/lasair/coil": {
+      "post": {
+        "summary": "Write one coil",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "lasair-counter",
+              "action": "write-coil"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    },
+    "/lasair/holding-register": {
+      "post": {
+        "summary": "Write one holding register",
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "package": "lasair-counter",
+              "action": "write-register"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "result"
+          }
+        }
+      }
+    }
+  }
+}

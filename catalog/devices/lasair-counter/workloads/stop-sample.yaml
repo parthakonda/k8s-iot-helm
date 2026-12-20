@@ -1,0 +1,13 @@
+apiVersion: modbus.iot.phz/v1
+kind: WriteCoil
+metadata:
+  name: lasair-stop-sample
+  labels:
+    package: lasair-counter
+    action: stop-sample
+deviceSelector:
+  matchLabels:
+    model: lasair
+spec:
+  start: 0
+  data: 0

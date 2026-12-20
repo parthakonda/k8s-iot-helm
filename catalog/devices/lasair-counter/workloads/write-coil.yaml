@@ -1,0 +1,17 @@
+apiVersion: modbus.iot.phz/v1
+kind: WriteCoil
+metadata:
+  name: lasair-write-coil
+  labels:
+    package: lasair-counter
+    action: write-coil
+deviceSelector:
+  matchLabels:
+    model: lasair
+inputs:
+  data:
+    address: {type: integer, minimum: 0, maximum: 65535, required: true}
+    value:   {enum: [0, 1, true, false], required: true}
+spec:
+  start: {{ .Data.address }}
+  data: {{ .Data.value }}

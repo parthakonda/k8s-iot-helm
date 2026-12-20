@@ -1,0 +1,17 @@
+apiVersion: modbus.iot.phz/v1
+kind: WriteRegister
+metadata:
+  name: lasair-write-register
+  labels:
+    package: lasair-counter
+    action: write-register
+deviceSelector:
+  matchLabels:
+    model: lasair
+inputs:
+  data:
+    address: {type: integer, minimum: 0, maximum: 65535, required: true}
+    value:   {type: integer, minimum: -32768, maximum: 65535, required: true}
+spec:
+  start: {{ .Data.address }}
+  data: {{ .Data.value }}

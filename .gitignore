@@ -1,0 +1,4 @@
+# built by scripts/build-store.sh
+/store/
+# store signing keys
+*.key

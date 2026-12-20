@@ -85,6 +85,14 @@ curl -s -X POST localhost:8790/metone/records/next
 {"device":"metone-01","output":{"buffered":2,"ready":true,"record":{"alarms":["flow","count","channel1Count"],"calibrationMillivolts":1248,"counts":{"channel1":125000,"channel2":8400,"channel3":310,"channel4":12},"flowCfm":0.87,"location":"Filling line 2","relativeHumidityPercent":44.8,"samplePeriod":"00:01:00","sampleVolumeRaw":2830,"sampledAt":"2026-12-20T08:15:30Z","slaveAddress":1,"statusRegister":322,"temperatureCelsius":-5}}}
 ```
 
+The agent's dashboard (`http://localhost:8790/-/ui`, started with
+`IOT_ADMIN_TOKEN` set) shows the counter and its simulator:
+
+![The agent's dashboard with the counter](../../../docs/screenshots/metone-dashboard.png)
+
+More pictures of this package running, including the test run, are in
+[docs/screenshots.md](../../../docs/screenshots.md#a-device-package-at-work-the-met-one-6000-particle-counter).
+
 The simulator is a fixed picture: its counts do not grow. It only reacts to
 start and stop (the run status changes), to "retrieve a record" and to
 "erase the buffer".

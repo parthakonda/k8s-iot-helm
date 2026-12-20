@@ -55,3 +55,42 @@ Filtered to device packages:
 running and a third cannot be reached.
 
 ![The edge manager](screenshots/edge-manager.png)
+
+## A device package at work: the MET ONE 6000 particle counter
+
+The [metone-6000](../catalog/devices/metone-6000/) package, installed from
+the store into an empty folder and run against the simulator it brings.
+**No real counter was involved**: what these pictures show is the package,
+the agent and the simulator working together.
+
+In the store:
+
+![The store, searched for metone](screenshots/metone-store.png)
+
+The agent's dashboard after the calls below: the device, its simulator and
+the requests answered.
+
+![Dashboard with the MET ONE counter up](screenshots/metone-dashboard.png)
+
+The simulator was then switched off with its *Stop* button, as if the
+counter had lost power. The next request fails with HTTP 502 and the
+device shows *down* with the reason.
+
+![Dashboard with the MET ONE counter down](screenshots/metone-dashboard-down.png)
+
+The next three pictures are not browser pages. They are the output of the
+commands shown, captured from the running agent and drawn as an image.
+
+Reading the counter:
+
+![Identity, latest sample and channels](screenshots/metone-read.png)
+
+Controlling it: start, settings, an alarm limit, a buffered record with
+alarms, a refused request, stop.
+
+![Start, settings, buffered record, stop](screenshots/metone-control.png)
+
+The package's automated tests: over Modbus TCP, with the alternative
+settings, and over Modbus RTU on a simulated serial line.
+
+![The package tests passing](screenshots/metone-tests.png)

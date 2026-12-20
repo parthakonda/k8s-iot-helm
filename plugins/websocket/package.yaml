@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: websocket-driver
+spec:
+  type: driver
+  version: 1.0.0
+  description: Talk to devices and gateways that speak WebSocket - send, request and reply, or listen to everything they push.
+  author: k8s-iot-helm
+  license: MIT
+  protocols: [websocket]
+  command: ["./websocket-driver"]

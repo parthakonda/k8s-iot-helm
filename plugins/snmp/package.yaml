@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: snmp-driver
+spec:
+  type: driver
+  version: 1.0.0
+  description: Read and set values on network equipment, UPSs, printers and sensors over SNMP (v1, v2c, v3).
+  author: k8s-iot-helm
+  license: MIT
+  protocols: [snmp]
+  command: ["./snmp-driver"]

@@ -1,0 +1,12 @@
+apiVersion: iot.phz/v1
+kind: Package
+metadata:
+  name: mqtt-driver
+spec:
+  type: driver
+  version: 1.0.0
+  description: Publish to and subscribe from MQTT brokers. Also the way to reach Zigbee, Z-Wave and LoRaWAN devices, through their MQTT gateways.
+  author: k8s-iot-helm
+  license: MIT
+  protocols: [mqtt]
+  command: ["./mqtt-driver"]

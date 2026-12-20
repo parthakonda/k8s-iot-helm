@@ -18,8 +18,9 @@ import (
 	"iot_engine/resources"
 )
 
-// manifest is the common shape of ConfigMap, Secret and Device.
-type manifest struct {
+// Manifest is the common shape of the resources that are rendered once at
+// startup: ConfigMap, Secret, Device, Job, Simulator.
+type Manifest struct {
 	APIVersion string                 `json:"apiVersion"`
 	Kind       string                 `json:"kind"`
 	Metadata   resources.Metadata     `json:"metadata"`
@@ -27,19 +28,19 @@ type manifest struct {
 	StringData map[string]interface{} `json:"stringData,omitempty"`
 	Spec       map[string]interface{} `json:"spec,omitempty"`
 
-	where string // file name, for error messages
+	Where string `json:"-"` // file name, for error messages
 }
 
-// loadManifests renders every YAML file under fsys with data, splits it
+// LoadManifests renders every YAML file under fsys with data, splits it
 // into documents, validates each against the schema of its kind and returns
 // the ones of the wanted kind. Any other kind is an error, so that a file
 // dropped in the wrong folder does not go unnoticed.
-func loadManifests(fsys fs.FS, kind string, schemas *resolvers.Schemas, data map[string]interface{}) ([]manifest, error) {
+func LoadManifests(fsys fs.FS, kind string, schemas *resolvers.Schemas, data map[string]interface{}) ([]Manifest, error) {
 	files, err := helpers.ReadFiles(fsys, ".yaml", ".yml")
 	if err != nil {
 		return nil, err
 	}
-	var manifests []manifest
+	var manifests []Manifest
 	names := map[string]string{}
 	for _, file := range files {
 		rendered, err := render(file, data)
@@ -62,11 +63,11 @@ func loadManifests(fsys fs.FS, kind string, schemas *resolvers.Schemas, data map
 			if problems := schemas.Validate(apiVersion, foundKind, raw); len(problems) > 0 {
 				return nil, &helpers.ValidationError{Subject: file.Name, Details: problems}
 			}
-			var parsed manifest
+			var parsed Manifest
 			if err := yaml.Unmarshal([]byte(document), &parsed); err != nil {
 				return nil, fmt.Errorf("%s: %v", file.Name, err)
 			}
-			parsed.where = file.Name
+			parsed.Where = file.Name
 			if other, duplicate := names[parsed.Metadata.Name]; duplicate {
 				return nil, fmt.Errorf("%s: %s %q is already defined in %s", file.Name, kind, parsed.Metadata.Name, other)
 			}

@@ -46,6 +46,10 @@ spec:
 }
 
 func load(files map[string]string) (*Engine, error) {
+	return loadWith(files, nil)
+}
+
+func loadWith(files map[string]string, adjust func(*Options)) (*Engine, error) {
 	tree := fstest.MapFS{}
 	for name, content := range files {
 		tree[name] = &fstest.MapFile{Data: []byte(content)}
@@ -59,7 +63,7 @@ func load(files map[string]string) (*Engine, error) {
 		}
 		return part
 	}
-	return Load(Options{
+	options := Options{
 		Schemas:    os.DirFS("../spec/schemas"),
 		Bindings:   os.DirFS("../spec/protocols"),
 		Values:     sub("values"),
@@ -68,7 +72,12 @@ func load(files map[string]string) (*Engine, error) {
 		Devices:    sub("devices"),
 		Workloads:  sub("workloads"),
 		Services:   sub("services"),
-	})
+		Jobs:       sub("jobs"),
+	}
+	if adjust != nil {
+		adjust(&options)
+	}
+	return Load(options)
 }
 
 func TestLoadAndExecute(t *testing.T) {

@@ -56,36 +56,91 @@ type Driver interface {
 	Open(device Device) (Conn, error)
 }
 
+// StreamDriver is a Driver whose devices can also push data: subscriptions,
+// change notifications, queues. Its stream kinds cannot be exposed as HTTP
+// routes; a Job listens to them.
+type StreamDriver interface {
+	Driver
+	StreamKinds() []string
+}
+
+// Subscriber is implemented by the Conn of a StreamDriver. Subscribe hands
+// every incoming message to deliver until ctx is done, and returns an error
+// if the stream breaks. Unlike Execute it is called without holding the
+// device, so it must be safe to run next to Execute.
+type Subscriber interface {
+	Subscribe(ctx context.Context, call Call, deliver func(message map[string]interface{})) error
+}
+
 var (
-	registryLock sync.RWMutex
-	registry     = map[string]Driver{}
+	builtInLock sync.RWMutex
+	builtIn     = map[string]Driver{}
 )
 
-// Register makes a driver available. It panics on a duplicate protocol.
+// Register makes a built-in driver available to every Registry. Call it
+// from init. It panics on a duplicate protocol.
 func Register(driver Driver) {
-	registryLock.Lock()
-	defer registryLock.Unlock()
+	builtInLock.Lock()
+	defer builtInLock.Unlock()
 	protocol := strings.ToLower(driver.Protocol())
-	if _, exists := registry[protocol]; exists {
+	if _, exists := builtIn[protocol]; exists {
 		panic(fmt.Sprintf("pistons: driver for protocol %q registered twice", protocol))
 	}
-	registry[protocol] = driver
+	builtIn[protocol] = driver
+}
+
+// Lookup returns a built-in driver.
+func Lookup(protocol string) (Driver, bool) {
+	builtInLock.RLock()
+	defer builtInLock.RUnlock()
+	driver, found := builtIn[strings.ToLower(protocol)]
+	return driver, found
+}
+
+// Registry is the set of drivers one agent can use: the built-in ones plus
+// any plugins added to it.
+type Registry struct {
+	lock    sync.RWMutex
+	drivers map[string]Driver
+}
+
+// NewRegistry returns a registry holding the built-in drivers.
+func NewRegistry() *Registry {
+	builtInLock.RLock()
+	defer builtInLock.RUnlock()
+	registry := &Registry{drivers: map[string]Driver{}}
+	for protocol, driver := range builtIn {
+		registry.drivers[protocol] = driver
+	}
+	return registry
+}
+
+// Add makes another driver available, for example a plugin.
+func (r *Registry) Add(driver Driver) error {
+	r.lock.Lock()
+	defer r.lock.Unlock()
+	protocol := strings.ToLower(driver.Protocol())
+	if _, exists := r.drivers[protocol]; exists {
+		return fmt.Errorf("a driver for protocol %q is already registered", protocol)
+	}
+	r.drivers[protocol] = driver
+	return nil
 }
 
 // Lookup returns the driver of a protocol.
-func Lookup(protocol string) (Driver, bool) {
-	registryLock.RLock()
-	defer registryLock.RUnlock()
-	driver, found := registry[strings.ToLower(protocol)]
+func (r *Registry) Lookup(protocol string) (Driver, bool) {
+	r.lock.RLock()
+	defer r.lock.RUnlock()
+	driver, found := r.drivers[strings.ToLower(protocol)]
 	return driver, found
 }
 
 // Protocols lists the registered protocols.
-func Protocols() []string {
-	registryLock.RLock()
-	defer registryLock.RUnlock()
-	protocols := make([]string, 0, len(registry))
-	for protocol := range registry {
+func (r *Registry) Protocols() []string {
+	r.lock.RLock()
+	defer r.lock.RUnlock()
+	protocols := make([]string, 0, len(r.drivers))
+	for protocol := range r.drivers {
 		protocols = append(protocols, protocol)
 	}
 	sort.Strings(protocols)
@@ -100,4 +155,27 @@ func Supports(driver Driver, kind string) bool {
 		}
 	}
 	return false
+}
+
+// SupportsStream reports whether a driver can subscribe with the given kind.
+func SupportsStream(driver Driver, kind string) bool {
+	streaming, isStreaming := driver.(StreamDriver)
+	if !isStreaming {
+		return false
+	}
+	for _, candidate := range streaming.StreamKinds() {
+		if strings.EqualFold(candidate, kind) {
+			return true
+		}
+	}
+	return false
+}
+
+// AllKinds lists a driver's kinds, stream kinds included.
+func AllKinds(driver Driver) []string {
+	kinds := append([]string{}, driver.Kinds()...)
+	if streaming, isStreaming := driver.(StreamDriver); isStreaming {
+		kinds = append(kinds, streaming.StreamKinds()...)
+	}
+	return kinds
 }

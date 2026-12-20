@@ -34,7 +34,7 @@ func decodeMap(values map[string]interface{}, path string) error {
 // available to templates as .Secret.<name>.<key>. As in Kubernetes, "data"
 // holds base64 values and "stringData" holds plain text; stringData wins.
 func LoadSecrets(fsys fs.FS, schemas *resolvers.Schemas, values map[string]interface{}) (map[string]map[string]interface{}, error) {
-	manifests, err := loadManifests(fsys, configs.SecretKind, schemas, map[string]interface{}{"Values": values})
+	manifests, err := LoadManifests(fsys, configs.SecretKind, schemas, map[string]interface{}{"Values": values})
 	if err != nil {
 		return nil, fmt.Errorf("secret %v", err)
 	}
@@ -45,7 +45,7 @@ func LoadSecrets(fsys fs.FS, schemas *resolvers.Schemas, values map[string]inter
 			decoded = map[string]interface{}{}
 		}
 		if err := decodeMap(decoded, ""); err != nil {
-			return nil, fmt.Errorf("secret %s: %v", item.where, err)
+			return nil, fmt.Errorf("secret %s: %v", item.Where, err)
 		}
 		for key, value := range item.StringData {
 			decoded[key] = value

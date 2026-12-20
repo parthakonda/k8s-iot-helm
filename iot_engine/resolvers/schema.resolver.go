@@ -61,6 +61,21 @@ func LoadSchemas(fsys fs.FS) (*Schemas, error) {
 	return schemas, nil
 }
 
+// Add registers the schema of one more kind, as a plugin driver does for
+// its kinds. A kind that already has a schema keeps it.
+func (s *Schemas) Add(apiVersion, kind string, schema map[string]interface{}) error {
+	key := resources.SchemaKey(apiVersion, kind)
+	if _, exists := s.compiled[key]; exists {
+		return nil
+	}
+	compiled, err := helpers.CompileSchema(schema)
+	if err != nil {
+		return fmt.Errorf("schema for %s %s: %v", apiVersion, kind, err)
+	}
+	s.compiled[key] = compiled
+	return nil
+}
+
 // Has reports whether a schema exists for the kind.
 func (s *Schemas) Has(apiVersion, kind string) bool {
 	_, found := s.compiled[resources.SchemaKey(apiVersion, kind)]

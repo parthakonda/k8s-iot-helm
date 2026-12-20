@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"text/template"
+	"time"
 
 	"sigs.k8s.io/yaml"
 
@@ -45,6 +46,9 @@ func (e *Engine) Execute(ctx context.Context, workload *resolvers.Workload, requ
 		return nil, &InputError{Message: "invalid input", Details: problems}
 	}
 
+	if workload.Stream {
+		return nil, &ManifestError{Message: fmt.Sprintf("workload %q is a subscription (kind %s); it can only trigger a Job", workload.Metadata.Name, workload.Kind)}
+	}
 	run := &run{engine: e, workload: workload, ctx: ctx, method: request.Method, params: params, data: data}
 	result := &Result{}
 	if workload.Protocol != "" {
@@ -105,6 +109,7 @@ type run struct {
 	engine   *Engine
 	workload *resolvers.Workload
 	device   *Device // nil for a device-less Action
+	listen   bool    // rendering a subscription: the device may not be called
 	ctx      context.Context
 	method   string
 	params   map[string]interface{}
@@ -191,6 +196,9 @@ func (r *run) render() (map[string]interface{}, error) {
 // validatedCall checks a step (kind + spec) against the schema of its kind
 // and runs it. Steps and "render" go through here.
 func (r *run) validatedCall(kind string, spec map[string]interface{}) (interface{}, error) {
+	if r.listen {
+		return nil, &ManifestError{Message: fmt.Sprintf("workload %q is a subscription and cannot call the device while it is rendered", r.workload.Metadata.Name)}
+	}
 	if r.device == nil {
 		return nil, &ManifestError{Message: fmt.Sprintf(
 			"workload %q talks to no device (apiVersion %s), so it cannot run a %s step; use \"<protocol>.%s\" instead",
@@ -208,13 +216,16 @@ func (r *run) validatedCall(kind string, spec map[string]interface{}) (interface
 
 // call hands one operation to the device's driver.
 func (r *run) call(kind string, spec map[string]interface{}) (interface{}, error) {
-	return r.device.conn.Execute(r.ctx, pistons.Call{
+	started := time.Now()
+	output, err := r.device.conn.Execute(r.ctx, pistons.Call{
 		Kind:   kind,
 		Spec:   spec,
 		Method: r.method,
 		Params: r.params,
 		Data:   r.data,
 	})
+	r.device.record(started, err)
+	return output, err
 }
 
 // generic widens a map of maps to the plain map type that the template

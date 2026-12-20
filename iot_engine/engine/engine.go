@@ -5,9 +5,12 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"strings"
+	"sync"
+	"time"
 
 	"iot_engine/configs"
 	"iot_engine/loaders"
@@ -26,6 +29,20 @@ type Options struct {
 	Devices    fs.FS
 	Workloads  fs.FS
 	Services   fs.FS
+	Jobs       fs.FS // optional
+
+	// Drivers is the set of drivers to use. Nil means the built-in ones.
+	Drivers *pistons.Registry
+	// KindSchemas are schemas of kinds that do not come from the Schemas
+	// folder: plugin drivers bring their own.
+	KindSchemas []KindSchema
+}
+
+// KindSchema is the JSON schema of one kind.
+type KindSchema struct {
+	APIVersion string
+	Kind       string
+	Schema     map[string]interface{}
 }
 
 // Device is a declared device together with its live session.
@@ -35,6 +52,52 @@ type Device struct {
 	// busy serialises access: one workload at a time per device, so the
 	// steps of two requests never interleave on the wire.
 	busy chan struct{}
+
+	statusLock sync.Mutex
+	status     DeviceStatus
+}
+
+// DeviceStatus is what the agent has seen of a device so far.
+type DeviceStatus struct {
+	Calls       int64     `json:"calls"`
+	Errors      int64     `json:"errors"`
+	LastSuccess time.Time `json:"lastSuccess,omitempty"`
+	LastFailure time.Time `json:"lastFailure,omitempty"`
+	LastError   string    `json:"lastError,omitempty"`
+	LastLatency float64   `json:"lastLatencySeconds"`
+	// State is "unknown" until the first call, then "up" or "down" after
+	// the outcome of the latest one.
+	State string `json:"state"`
+}
+
+// Status returns a snapshot of the device's status.
+func (d *Device) Status() DeviceStatus {
+	d.statusLock.Lock()
+	defer d.statusLock.Unlock()
+	status := d.status
+	if status.State == "" {
+		status.State = "unknown"
+	}
+	return status
+}
+
+// record notes the outcome of one call. Only failures of the device itself
+// count against it; a bad request does not make a device "down".
+func (d *Device) record(started time.Time, err error) {
+	d.statusLock.Lock()
+	defer d.statusLock.Unlock()
+	d.status.Calls++
+	d.status.LastLatency = time.Since(started).Seconds()
+	var deviceErr *pistons.DeviceError
+	if errors.As(err, &deviceErr) {
+		d.status.Errors++
+		d.status.LastFailure = time.Now()
+		d.status.LastError = err.Error()
+		d.status.State = "down"
+		return
+	}
+	d.status.LastSuccess = time.Now()
+	d.status.State = "up"
 }
 
 func (d *Device) acquire(ctx context.Context) error {
@@ -58,18 +121,31 @@ type Engine struct {
 	Workloads  []*resolvers.Workload
 	Services   []*resolvers.Service
 
+	Jobs []*Job
+
+	drivers *pistons.Registry
 	targets map[*resolvers.Workload][]*Device
+	stop    context.CancelFunc // stops the jobs
+	running sync.WaitGroup
 }
 
 // Load reads and cross-checks every manifest. It fails on the first
 // problem, so a bad manifest stops the agent at startup instead of
 // surfacing on a request. It does not connect to any device.
 func Load(options Options) (*Engine, error) {
-	engine := &Engine{targets: map[*resolvers.Workload][]*Device{}}
+	engine := &Engine{targets: map[*resolvers.Workload][]*Device{}, drivers: options.Drivers}
+	if engine.drivers == nil {
+		engine.drivers = pistons.NewRegistry()
+	}
 	var err error
 
 	if engine.Schemas, err = resolvers.LoadSchemas(options.Schemas); err != nil {
 		return nil, err
+	}
+	for _, extra := range options.KindSchemas {
+		if err = engine.Schemas.Add(extra.APIVersion, extra.Kind, extra.Schema); err != nil {
+			return nil, err
+		}
 	}
 	if err = engine.checkDriverSchemas(); err != nil {
 		return nil, err
@@ -93,10 +169,10 @@ func Load(options Options) (*Engine, error) {
 		return nil, err
 	}
 	for _, device := range declared {
-		driver, found := pistons.Lookup(device.Protocol)
+		driver, found := engine.drivers.Lookup(device.Protocol)
 		if !found {
 			return nil, fmt.Errorf("device %q: no driver for protocol %q (available: %s)",
-				device.Name, device.Protocol, strings.Join(pistons.Protocols(), ", "))
+				device.Name, device.Protocol, strings.Join(engine.drivers.Protocols(), ", "))
 		}
 		conn, err := driver.Open(device)
 		if err != nil {
@@ -109,7 +185,7 @@ func Load(options Options) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	if engine.Workloads, err = resolvers.LoadWorkloads(options.Workloads, library, engine.Schemas); err != nil {
+	if engine.Workloads, err = resolvers.LoadWorkloads(options.Workloads, library, engine.Schemas, engine.drivers); err != nil {
 		return nil, err
 	}
 	for _, workload := range engine.Workloads {
@@ -130,8 +206,13 @@ func Load(options Options) (*Engine, error) {
 	if engine.Services, err = resolvers.LoadServices(options.Services, engine.Workloads); err != nil {
 		return nil, err
 	}
-	if len(engine.Services) == 0 {
-		return nil, fmt.Errorf("no services found: nothing to expose")
+	if options.Jobs != nil {
+		if engine.Jobs, err = loadJobs(options.Jobs, engine); err != nil {
+			return nil, err
+		}
+	}
+	if len(engine.Services) == 0 && len(engine.Jobs) == 0 {
+		return nil, fmt.Errorf("no services and no jobs found: nothing to do")
 	}
 	return engine, nil
 }
@@ -141,9 +222,9 @@ func (e *Engine) checkDriverSchemas() error {
 	if !e.Schemas.Has(configs.CoreAPIVersion, configs.ActionKind) {
 		return fmt.Errorf("schema for %s %s is missing", configs.CoreAPIVersion, configs.ActionKind)
 	}
-	for _, protocol := range pistons.Protocols() {
-		driver, _ := pistons.Lookup(protocol)
-		for _, kind := range driver.Kinds() {
+	for _, protocol := range e.drivers.Protocols() {
+		driver, _ := e.drivers.Lookup(protocol)
+		for _, kind := range pistons.AllKinds(driver) {
 			if !e.Schemas.Has(resources.APIVersionFor(protocol), kind) {
 				return fmt.Errorf("schema for %s %s is missing", resources.APIVersionFor(protocol), kind)
 			}
@@ -157,8 +238,12 @@ func (e *Engine) Targets(workload *resolvers.Workload) []*Device {
 	return e.targets[workload]
 }
 
-// Close ends the sessions with all devices.
+// Close stops the jobs and ends the sessions with all devices.
 func (e *Engine) Close() {
+	if e.stop != nil {
+		e.stop()
+		e.running.Wait()
+	}
 	for _, device := range e.Devices {
 		device.conn.Close()
 	}

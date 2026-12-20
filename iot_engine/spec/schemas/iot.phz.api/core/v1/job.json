@@ -1,0 +1,155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Job",
+  "description": "Runs a chain of workloads on a schedule, or whenever a subscription delivers a message.",
+  "x-iot-group-version-kind": {
+    "group": "iot.phz",
+    "version": "v1",
+    "kind": "Job"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "iot.phz/v1"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "required": [
+        "trigger",
+        "pipeline"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {
+            "every": {
+              "description": "Run this often, for example 30s or 5m.",
+              "type": "string"
+            },
+            "cron": {
+              "description": "Run on a cron schedule (minute hour day month weekday).",
+              "type": "string"
+            },
+            "subscribe": {
+              "type": "object",
+              "required": [
+                "selector"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "selector": {
+                  "type": "object",
+                  "required": [
+                    "matchLabels"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "matchLabels": {
+                      "type": "object",
+                      "minProperties": 1,
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "device": {
+                  "description": "Name of the device to use, when the workload matches several.",
+                  "type": "string"
+                },
+                "params": {
+                  "description": "Fixed inputs, seen by the workload as .Params.",
+                  "type": "object"
+                },
+                "data": {
+                  "description": "Fixed inputs, seen by the workload as .Data.",
+                  "type": "object"
+                }
+              },
+              "description": "Run for every message of this subscription workload."
+            }
+          }
+        },
+        "pipeline": {
+          "description": "Workloads run in order; each receives the previous result as .Data.device and .Data.output.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "selector"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "selector": {
+                "type": "object",
+                "required": [
+                  "matchLabels"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "matchLabels": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "device": {
+                "description": "Name of the device to use, when the workload matches several.",
+                "type": "string"
+              },
+              "params": {
+                "description": "Fixed inputs, seen by the workload as .Params.",
+                "type": "object"
+              },
+              "data": {
+                "description": "Fixed inputs, seen by the workload as .Data.",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "timeout": {
+          "description": "Longest time one run may take (default 1m).",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

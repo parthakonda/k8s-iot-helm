@@ -113,6 +113,10 @@ func parseService(document, operation map[string]interface{}, workloads []*Workl
 		return nil, fmt.Errorf("no workload has the labels %s", service.Selector)
 	case 1:
 		service.Workload = matches[0]
+		if service.Workload.Stream {
+			return nil, fmt.Errorf("workload %q is a subscription (kind %s) and cannot be an HTTP route; trigger a Job with it instead",
+				service.Workload.Metadata.Name, service.Workload.Kind)
+		}
 	default:
 		names := make([]string, 0, len(matches))
 		for _, workload := range matches {

@@ -39,6 +39,9 @@ type Workload struct {
 	DeviceSelector resources.Selector
 	Inputs         Inputs
 	Template       *template.Template
+	// Stream is true for a kind that delivers messages over time. Such a
+	// workload is the trigger of a Job; it cannot be an HTTP route.
+	Stream bool
 }
 
 // IsAction reports whether the workload is a list of steps instead of a
@@ -62,7 +65,7 @@ var specLine = regexp.MustCompile(`(?m)^spec:`)
 
 // LoadWorkloads reads every workload under fsys. library holds the reusable
 // template blocks (spec/protocols) that workloads may include.
-func LoadWorkloads(fsys fs.FS, library *template.Template, schemas *Schemas) ([]*Workload, error) {
+func LoadWorkloads(fsys fs.FS, library *template.Template, schemas *Schemas, drivers *pistons.Registry) ([]*Workload, error) {
 	files, err := helpers.ReadFiles(fsys, ".yaml", ".yml")
 	if err != nil {
 		return nil, err
@@ -70,7 +73,7 @@ func LoadWorkloads(fsys fs.FS, library *template.Template, schemas *Schemas) ([]
 	var workloads []*Workload
 	names := map[string]string{}
 	for _, file := range files {
-		workload, err := parseWorkload(file, library, schemas)
+		workload, err := parseWorkload(file, library, schemas, drivers)
 		if err != nil {
 			return nil, fmt.Errorf("workload %s: %v", file.Name, err)
 		}
@@ -83,7 +86,7 @@ func LoadWorkloads(fsys fs.FS, library *template.Template, schemas *Schemas) ([]
 	return workloads, nil
 }
 
-func parseWorkload(file helpers.File, library *template.Template, schemas *Schemas) (*Workload, error) {
+func parseWorkload(file helpers.File, library *template.Template, schemas *Schemas, drivers *pistons.Registry) (*Workload, error) {
 	location := specLine.FindStringIndex(file.Content)
 	if location == nil {
 		return nil, fmt.Errorf("no top-level \"spec:\" found")
@@ -124,14 +127,15 @@ func parseWorkload(file helpers.File, library *template.Template, schemas *Schem
 			return nil, fmt.Errorf("a %s %s talks to no device, so it cannot have a deviceSelector", configs.CoreAPIVersion, configs.ActionKind)
 		}
 	} else {
-		driver, found := pistons.Lookup(protocol)
+		driver, found := drivers.Lookup(protocol)
 		if !found {
-			return nil, fmt.Errorf("no driver for protocol %q (available: %s)", protocol, strings.Join(pistons.Protocols(), ", "))
+			return nil, fmt.Errorf("no driver for protocol %q (available: %s)", protocol, strings.Join(drivers.Protocols(), ", "))
 		}
 		if !workload.IsAction() {
-			if !pistons.Supports(driver, head.Kind) {
+			workload.Stream = pistons.SupportsStream(driver, head.Kind)
+			if !workload.Stream && !pistons.Supports(driver, head.Kind) {
 				return nil, fmt.Errorf("protocol %q has no kind %q (available: %s, %s)",
-					protocol, head.Kind, strings.Join(driver.Kinds(), ", "), configs.ActionKind)
+					protocol, head.Kind, strings.Join(pistons.AllKinds(driver), ", "), configs.ActionKind)
 			}
 			if !schemas.Has(head.APIVersion, head.Kind) {
 				return nil, fmt.Errorf("no schema is registered for apiVersion %q kind %q", head.APIVersion, head.Kind)

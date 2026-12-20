@@ -24,7 +24,7 @@ import (
 //
 // A Device may use .Values, .ConfigMap and .Secret.
 func LoadDevices(fsys fs.FS, schemas *resolvers.Schemas, data map[string]interface{}) ([]pistons.Device, error) {
-	manifests, err := loadManifests(fsys, configs.DeviceKind, schemas, data)
+	manifests, err := LoadManifests(fsys, configs.DeviceKind, schemas, data)
 	if err != nil {
 		return nil, fmt.Errorf("device %v", err)
 	}

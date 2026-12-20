@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Command",
+  "description": "Sends a command that has no answer.",
+  "x-iot-group-version-kind": {
+    "group": "scpi.iot.phz",
+    "version": "v1",
+    "kind": "Command"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "scpi.iot.phz/v1"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "properties": {
+        "command": {
+          "description": "The command to send, without line ending.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

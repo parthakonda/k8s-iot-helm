@@ -2,6 +2,7 @@ package simulators
 
 import (
 	"bufio"
+	"io"
 	"net"
 	"strings"
 	"sync"
@@ -72,14 +73,24 @@ func (t *Telnet) serve() {
 
 func (t *Telnet) handle(conn net.Conn) {
 	defer conn.Close()
-	scanner := bufio.NewScanner(conn)
-	for scanner.Scan() {
-		command := strings.TrimRight(scanner.Text(), "\r")
+	ServeLines(conn, func(command string) (string, bool) {
 		t.mu.Lock()
 		t.received = append(t.received, command)
 		t.mu.Unlock()
-		if reply, ok := t.handler(command); ok {
-			if _, err := conn.Write([]byte(reply + "\r\n")); err != nil {
+		return t.handler(command)
+	})
+}
+
+// ServeLines runs a line-based text device on any byte stream, such as one
+// end of a serial line: for every line received it calls the handler and,
+// when the handler returns ok, sends the reply followed by CR LF. It returns
+// when the stream is closed.
+func ServeLines(line io.ReadWriter, handler func(command string) (reply string, ok bool)) {
+	scanner := bufio.NewScanner(line)
+	for scanner.Scan() {
+		command := strings.TrimRight(scanner.Text(), "\r")
+		if reply, ok := handler(command); ok {
+			if _, err := line.Write([]byte(reply + "\r\n")); err != nil {
 				return
 			}
 		}

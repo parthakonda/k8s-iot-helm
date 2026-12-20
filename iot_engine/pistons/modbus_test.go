@@ -3,7 +3,10 @@ package pistons
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
+
+	"github.com/creack/pty"
 
 	"iot_engine/simulators"
 )
@@ -125,5 +128,115 @@ func TestUnknownOptionIsRejected(t *testing.T) {
 	_, err := driver.Open(Device{Name: "typo", Protocol: "modbus", Address: "127.0.0.1:1", Options: map[string]interface{}{"slaveID": 1.0}})
 	if err == nil {
 		t.Fatal("a misspelled option should be rejected")
+	}
+}
+
+// The kinds that carry several values, checked over each transport.
+func exerciseModbus(t *testing.T, conn Conn, device *simulators.Modbus) {
+	t.Helper()
+	spec := func(pairs ...interface{}) map[string]interface{} {
+		result := map[string]interface{}{}
+		for i := 0; i < len(pairs); i += 2 {
+			result[pairs[i].(string)] = pairs[i+1]
+		}
+		return result
+	}
+	device.SetInput(10, 0x4120, 0x0000) // 10.0 as float32
+	device.SetDiscreteInput(3, true)
+
+	if got := run(t, conn, "ReadInputRegister", spec("start", 10.0, "quantity", 2.0, "type", "float32")); got != float64(10) {
+		t.Errorf("float32 read: got %#v", got)
+	}
+	want := []bool{false, false, false, true}
+	if got := run(t, conn, "ReadDiscreteInput", spec("start", 0.0, "quantity", 4.0)); !reflect.DeepEqual(got, want) {
+		t.Errorf("discrete inputs: got %#v", got)
+	}
+	if got := run(t, conn, "WriteCoils", spec("start", 20.0, "data", []interface{}{true, 0.0, 1.0})); got != 3 {
+		t.Errorf("write coils: got %#v", got)
+	}
+	if !device.Coil(20) || device.Coil(21) || !device.Coil(22) {
+		t.Errorf("coils 20-22 = %v %v %v", device.Coil(20), device.Coil(21), device.Coil(22))
+	}
+	if got := run(t, conn, "WriteRegisters", spec("start", 30.0, "data", []interface{}{1.0, 2.0, 65535.0})); got != 3 {
+		t.Errorf("write registers: got %#v", got)
+	}
+	if device.Holding(30) != 1 || device.Holding(31) != 2 || device.Holding(32) != 65535 {
+		t.Errorf("registers 30-32 = %d %d %d", device.Holding(30), device.Holding(31), device.Holding(32))
+	}
+	// One 32-bit float takes two registers; word-swapped it arrives low word first.
+	run(t, conn, "WriteRegisters", spec("start", 40.0, "data", 10.0, "type", "float32", "byteOrder", "CDAB"))
+	if device.Holding(40) != 0x0000 || device.Holding(41) != 0x4120 {
+		t.Errorf("float32 CDAB: registers 40-41 = %#x %#x", device.Holding(40), device.Holding(41))
+	}
+	if got := run(t, conn, "ReadHoldingRegister", spec("start", 40.0, "quantity", 2.0, "type", "float32", "byteOrder", "CDAB")); got != float64(10) {
+		t.Errorf("float32 CDAB read back: got %#v", got)
+	}
+	run(t, conn, "WriteRegisters", spec("start", 50.0, "data", "LAB-7", "type", "string"))
+	if got := run(t, conn, "ReadHoldingRegister", spec("start", 50.0, "quantity", 3.0)); got != "LAB-7" {
+		t.Errorf("text read back: got %#v", got)
+	}
+	var callErr *CallError
+	if _, err := conn.Execute(context.Background(), Call{Kind: "WriteRegisters", Spec: spec("start", 0.0, "data", 70000.0)}); !errors.As(err, &callErr) {
+		t.Errorf("value too large for uint16: want a CallError, got %v", err)
+	}
+}
+
+func TestModbusTCPMultiWrites(t *testing.T) {
+	device, err := simulators.NewModbus("127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	exerciseModbus(t, openModbus(t, device.Addr(), map[string]interface{}{"timeout": "1s"}), device)
+}
+
+func TestModbusRTUOverTCP(t *testing.T) {
+	device, err := simulators.NewModbusRTUOverTCP("127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	conn := openModbus(t, device.Addr(), map[string]interface{}{"transport": "rtu-over-tcp", "slaveId": float64(17), "timeout": "1s"})
+	exerciseModbus(t, conn, device)
+
+	device.DropConnections()
+	device.SetInput(0, 42)
+	if got := run(t, conn, "ReadInputRegister", map[string]interface{}{"start": 0.0, "quantity": 1.0, "type": "uint16"}); got != uint16(42) {
+		t.Errorf("after reconnect: got %#v", got)
+	}
+}
+
+// Modbus RTU on a serial port, with a pseudo-terminal as the cable.
+func TestModbusRTUSerial(t *testing.T) {
+	deviceEnd, agentEnd, err := pty.Open()
+	if err != nil {
+		t.Skipf("no pseudo-terminal available: %v", err)
+	}
+	defer deviceEnd.Close()
+	defer agentEnd.Close()
+	device := simulators.NewModbusRTU(deviceEnd)
+
+	driver, _ := Lookup("modbus")
+	conn, err := driver.Open(Device{Name: "sim", Protocol: "modbus", Address: agentEnd.Name(), Options: map[string]interface{}{
+		"transport": "rtu", "slaveId": float64(17), "timeout": "1s", "baudRate": float64(115200), "parity": "none",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	exerciseModbus(t, conn, device)
+}
+
+func TestModbusTransportIsChecked(t *testing.T) {
+	driver, _ := Lookup("modbus")
+	for _, device := range []Device{
+		{Address: "127.0.0.1:502", Options: map[string]interface{}{"transport": "udp"}},
+		{Address: "/dev/ttyUSB0", Options: map[string]interface{}{"transport": "tcp"}},
+		{Address: "/dev/ttyUSB0", Options: map[string]interface{}{"transport": "rtu", "parity": "mark"}},
+	} {
+		device.Name, device.Protocol = "bad", "modbus"
+		if _, err := driver.Open(device); err == nil {
+			t.Errorf("%v %v should be rejected", device.Address, device.Options)
+		}
 	}
 }

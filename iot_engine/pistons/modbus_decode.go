@@ -181,3 +181,104 @@ func registerValue(data interface{}) (uint16, error) {
 	}
 	return uint16(int64(whole)), nil
 }
+
+// encodeCoils packs a list of on/off values, least significant bit first.
+func encodeCoils(data interface{}) (packed []byte, quantity int, err error) {
+	values, isList := data.([]interface{})
+	if !isList {
+		values = []interface{}{data}
+	}
+	if len(values) == 0 || len(values) > 1968 {
+		return nil, 0, callErrorf("spec.data must list between 1 and 1968 coils, got %d", len(values))
+	}
+	packed = make([]byte, (len(values)+7)/8)
+	for i, value := range values {
+		on, err := coilValue(value)
+		if err != nil {
+			return nil, 0, err
+		}
+		if on {
+			packed[i/8] |= 1 << uint(i%8)
+		}
+	}
+	return packed, len(values), nil
+}
+
+// encodeRegisters is the reverse of decodeRegisters: it turns a value, or a
+// list of values, of the given type into register bytes.
+func encodeRegisters(data interface{}, valueType, byteOrder string) ([]byte, error) {
+	valueType = strings.ToLower(valueType)
+	order, orderKnown := byteOrders[strings.ToUpper(byteOrder)]
+	if !orderKnown {
+		return nil, callErrorf("spec.byteOrder %q is not one of ABCD, CDAB, BADC, DCBA", byteOrder)
+	}
+	var raw []byte
+	if valueType == "string" {
+		text, isText := data.(string)
+		if !isText {
+			return nil, callErrorf("spec.data must be text for type string, got %v", data)
+		}
+		raw = []byte(text)
+		if len(raw)%2 != 0 {
+			raw = append(raw, 0) // fill the last register
+		}
+	} else {
+		width, known := registerWidths[valueType]
+		if !known {
+			return nil, callErrorf("spec.type %q is not one of string, uint16, int16, uint32, int32, float32, uint64, int64, float64", valueType)
+		}
+		values, isList := data.([]interface{})
+		if !isList {
+			values = []interface{}{data}
+		}
+		for _, value := range values {
+			number, isNumber := value.(float64)
+			if !isNumber || math.IsNaN(number) || math.IsInf(number, 0) {
+				return nil, callErrorf("spec.data must be a number or a list of numbers for type %s, got %v", valueType, value)
+			}
+			bigEndian, err := encodeValue(number, valueType, width*2)
+			if err != nil {
+				return nil, err
+			}
+			raw = append(raw, reorder(bigEndian, order.swapBytes, order.swapWords)...)
+		}
+	}
+	if len(raw) == 0 || len(raw) > 2*123 {
+		return nil, callErrorf("spec.data must fill between 1 and 123 registers, got %d", len(raw)/2)
+	}
+	return raw, nil
+}
+
+func encodeValue(number float64, valueType string, size int) ([]byte, error) {
+	out := make([]byte, size)
+	if valueType == "float32" {
+		binary.BigEndian.PutUint32(out, math.Float32bits(float32(number)))
+		return out, nil
+	}
+	if valueType == "float64" {
+		binary.BigEndian.PutUint64(out, math.Float64bits(number))
+		return out, nil
+	}
+	// Whole-number types: fractions are cut off, as for WriteRegister.
+	whole := math.Trunc(number)
+	bits := uint(size * 8)
+	signed := strings.HasPrefix(valueType, "int")
+	min, max := 0.0, math.Ldexp(1, int(bits))-1
+	if signed {
+		min, max = -math.Ldexp(1, int(bits)-1), math.Ldexp(1, int(bits)-1)-1
+	}
+	if whole < min || whole > max {
+		return nil, callErrorf("spec.data %v does not fit in %s", number, valueType)
+	}
+	var encoded uint64
+	if signed {
+		encoded = uint64(int64(whole))
+	} else {
+		encoded = uint64(whole)
+	}
+	for i := size - 1; i >= 0; i-- {
+		out[i] = byte(encoded)
+		encoded >>= 8
+	}
+	return out, nil
+}

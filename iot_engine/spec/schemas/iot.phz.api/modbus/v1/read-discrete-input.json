@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReadDiscreteInput",
+  "description": "Reads discrete (read-only) inputs. One input gives true/false, several give a list.",
+  "x-iot-group-version-kind": {
+    "group": "modbus.iot.phz",
+    "version": "v1",
+    "kind": "ReadDiscreteInput"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "modbus.iot.phz/v1"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "quantity"
+      ],
+      "properties": {
+        "start": {
+          "description": "Address of the first item, counted from 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "quantity": {
+          "description": "Number of items to read.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WriteRegisters",
+  "description": "Writes several holding registers in one request: a list of values, one multi-register value, or text.",
+  "x-iot-group-version-kind": {
+    "group": "modbus.iot.phz",
+    "version": "v1",
+    "kind": "WriteRegisters"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "modbus.iot.phz/v1"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "data"
+      ],
+      "properties": {
+        "start": {
+          "description": "Address of the first item, counted from 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "data": {
+          "description": "A number, a list of numbers, or text when type is string.",
+          "type": [
+            "number",
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "number"
+          }
+        },
+        "type": {
+          "description": "How to encode the values.",
+          "enum": [
+            "string",
+            "uint16",
+            "int16",
+            "uint32",
+            "int32",
+            "float32",
+            "uint64",
+            "int64",
+            "float64"
+          ],
+          "default": "uint16"
+        },
+        "byteOrder": {
+          "description": "Byte order of multi-register values: ABCD big endian, CDAB word swap, BADC byte swap, DCBA little endian.",
+          "enum": [
+            "ABCD",
+            "CDAB",
+            "BADC",
+            "DCBA"
+          ],
+          "default": "ABCD"
+        }
+      }
+    }
+  }
+}

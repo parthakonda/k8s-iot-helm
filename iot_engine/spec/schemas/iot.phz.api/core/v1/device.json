@@ -55,9 +55,9 @@
           "minLength": 1
         },
         "address": {
-          "description": "host:port of the device.",
+          "description": "Where the device is: host:port for network protocols, the port (/dev/ttyUSB0) for serial ones, the file for sqlite.",
           "type": "string",
-          "pattern": "^[^:\\s]+:[0-9]+$"
+          "minLength": 1
         },
         "options": {
           "description": "Driver-specific settings.",

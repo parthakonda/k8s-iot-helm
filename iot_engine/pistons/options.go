@@ -3,6 +3,7 @@ package pistons
 import (
 	"fmt"
 	"math"
+	"net"
 	"sort"
 	"strings"
 	"time"
@@ -109,4 +110,12 @@ func specString(spec map[string]interface{}, key, fallback string) (string, erro
 		return "", callErrorf("spec.%s must be a string, got %v", key, value)
 	}
 	return text, nil
+}
+
+// checkHostPort makes sure a device's address is host:port.
+func checkHostPort(device Device) error {
+	if _, _, err := net.SplitHostPort(device.Address); err != nil {
+		return fmt.Errorf("address %q must be host:port for protocol %s", device.Address, device.Protocol)
+	}
+	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net"
@@ -14,20 +15,23 @@ import (
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/go-sql-driver/mysql"
 	"github.com/lib/pq"
+	"modernc.org/sqlite"
 )
 
 func init() { Register(databaseDriver{}) }
 
-// databaseDriver exposes PostgreSQL tables as REST resources. The database
-// is declared as a Device, like any other endpoint.
+// databaseDriver exposes SQL tables as REST resources. The database is
+// declared as a Device, like any other endpoint.
 //
-// Device options:
+// Device address: host:port, or the file for sqlite. Options:
 //
-//	name      database name (required)
+//	dialect   postgres (default), mysql (also MariaDB) or sqlite
+//	name      database name (required, except for sqlite)
 //	user      user name
 //	password  password; take it from a Secret
-//	sslmode   lib/pq sslmode (default "disable")
+//	sslmode   postgres only: lib/pq sslmode (default "disable")
 //	timeout   connect timeout (default 5s)
 //
 // Workload spec:
@@ -46,42 +50,104 @@ func (databaseDriver) Kinds() []string {
 	return []string{"CreateAPI", "ReadAPI", "UpdateAPI", "DeleteAPI", "CrudAPI"}
 }
 
+// sqlDialect is what differs between database engines.
+type sqlDialect struct {
+	driver      string
+	placeholder sq.PlaceholderFormat
+	quote       func(name string) string
+	// returning says whether INSERT / UPDATE / DELETE can hand back the
+	// affected rows ("RETURNING *"). MySQL cannot.
+	returning bool
+}
+
+func quoteWith(mark string) func(string) string {
+	return func(name string) string { return mark + strings.ReplaceAll(name, mark, mark+mark) + mark }
+}
+
+var sqlDialects = map[string]sqlDialect{
+	"postgres": {driver: "postgres", placeholder: sq.Dollar, quote: quoteWith(`"`), returning: true},
+	"sqlite":   {driver: "sqlite", placeholder: sq.Question, quote: quoteWith(`"`), returning: true},
+	"mysql":    {driver: "mysql", placeholder: sq.Question, quote: quoteWith("`"), returning: false},
+}
+
 func (databaseDriver) Open(device Device) (Conn, error) {
-	if err := checkOptions(device, "name", "user", "password", "sslmode", "timeout"); err != nil {
+	if err := checkOptions(device, "dialect", "name", "user", "password", "sslmode", "timeout"); err != nil {
 		return nil, err
 	}
-	host, port, err := net.SplitHostPort(device.Address)
+	options := device.Options
+	dialectName, err := optString(options, "dialect", "postgres")
 	if err != nil {
-		return nil, fmt.Errorf("address %q must be host:port", device.Address)
+		return nil, err
 	}
-	settings := map[string]string{"host": host, "port": port}
-	for option, keyword := range map[string]string{"name": "dbname", "user": "user", "password": "password"} {
-		value, err := optString(device.Options, option, "")
+	dialect, known := sqlDialects[strings.ToLower(dialectName)]
+	if !known {
+		return nil, fmt.Errorf("option \"dialect\" must be postgres, mysql or sqlite; got %q", dialectName)
+	}
+	name, err := optString(options, "name", "")
+	if err != nil {
+		return nil, err
+	}
+	user, err := optString(options, "user", "")
+	if err != nil {
+		return nil, err
+	}
+	password, err := optString(options, "password", "")
+	if err != nil {
+		return nil, err
+	}
+	sslmode, err := optString(options, "sslmode", "disable")
+	if err != nil {
+		return nil, err
+	}
+	timeout, err := optDuration(options, "timeout", 5*time.Second)
+	if err != nil {
+		return nil, err
+	}
+
+	var source string
+	if dialect.driver == "sqlite" {
+		if strings.TrimSpace(device.Address) == "" {
+			return nil, fmt.Errorf("address must be the database file for sqlite")
+		}
+		source = device.Address
+	} else {
+		host, port, err := net.SplitHostPort(device.Address)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("address %q must be host:port", device.Address)
 		}
-		if value != "" {
-			settings[keyword] = value
+		if name == "" {
+			return nil, fmt.Errorf("option \"name\" (the database name) is required")
+		}
+		if dialect.driver == "mysql" {
+			config := mysql.NewConfig()
+			config.Net, config.Addr = "tcp", net.JoinHostPort(host, port)
+			config.User, config.Passwd, config.DBName = user, password, name
+			config.Timeout, config.ParseTime = timeout, true
+			source = config.FormatDSN()
+		} else {
+			settings := map[string]string{
+				"host": host, "port": port, "dbname": name, "sslmode": sslmode,
+				"connect_timeout": strconv.Itoa(int(math.Ceil(timeout.Seconds()))),
+			}
+			if user != "" {
+				settings["user"] = user
+			}
+			if password != "" {
+				settings["password"] = password
+			}
+			source = connectionString(settings)
 		}
 	}
-	if settings["dbname"] == "" {
-		return nil, fmt.Errorf("option \"name\" (the database name) is required")
-	}
-	if settings["sslmode"], err = optString(device.Options, "sslmode", "disable"); err != nil {
-		return nil, err
-	}
-	timeout, err := optDuration(device.Options, "timeout", 5*time.Second)
-	if err != nil {
-		return nil, err
-	}
-	settings["connect_timeout"] = strconv.Itoa(int(math.Ceil(timeout.Seconds())))
 
 	// sql.Open only prepares the pool; it connects on the first query.
-	db, err := sql.Open("postgres", connectionString(settings))
+	db, err := sql.Open(dialect.driver, source)
 	if err != nil {
 		return nil, err
 	}
-	return &databaseConn{device: device, db: db}, nil
+	if dialect.driver == "sqlite" {
+		db.SetMaxOpenConns(1) // one writer; also keeps ":memory:" a single database
+	}
+	return &databaseConn{device: device, db: db, dialect: dialect}, nil
 }
 
 func connectionString(settings map[string]string) string {
@@ -99,8 +165,9 @@ func connectionString(settings map[string]string) string {
 }
 
 type databaseConn struct {
-	device Device
-	db     *sql.DB
+	device  Device
+	db      *sql.DB
+	dialect sqlDialect
 }
 
 func (c *databaseConn) Close() error { return c.db.Close() }
@@ -110,11 +177,11 @@ func (c *databaseConn) Close() error { return c.db.Close() }
 // quoted.
 var identifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-func column(name string) (string, error) {
+func (c *databaseConn) column(name string) (string, error) {
 	if !identifier.MatchString(name) {
 		return "", callErrorf("%q is not a valid column name", name)
 	}
-	return pq.QuoteIdentifier(name), nil
+	return c.dialect.quote(name), nil
 }
 
 type tableSpec struct {
@@ -122,7 +189,7 @@ type tableSpec struct {
 	limit                  int64
 }
 
-func parseTableSpec(spec map[string]interface{}) (tableSpec, error) {
+func (c *databaseConn) parseTableSpec(spec map[string]interface{}) (tableSpec, error) {
 	var parsed tableSpec
 	table, err := specString(spec, "table", "")
 	if err != nil {
@@ -131,7 +198,7 @@ func parseTableSpec(spec map[string]interface{}) (tableSpec, error) {
 	if table == "" {
 		return parsed, callErrorf("spec.table is required")
 	}
-	parsed.table = pq.QuoteIdentifier(table)
+	parsed.table = c.dialect.quote(table)
 	if parsed.lookup, err = specString(spec, "lookup", "id"); err != nil {
 		return parsed, err
 	}
@@ -148,7 +215,7 @@ func parseTableSpec(spec map[string]interface{}) (tableSpec, error) {
 }
 
 func (c *databaseConn) Execute(ctx context.Context, call Call) (interface{}, error) {
-	table, err := parseTableSpec(call.Spec)
+	table, err := c.parseTableSpec(call.Spec)
 	if err != nil {
 		return nil, err
 	}
@@ -191,28 +258,53 @@ func (c *databaseConn) Execute(ctx context.Context, call Call) (interface{}, err
 	return result, nil
 }
 
-// classify separates "the request does not fit the table" from "the
-// database is unreachable".
+// classify separates "the request does not fit the table" (422) from "the
+// manifest names a table that is not there" (500) and "the database is
+// unreachable" (502).
 func (c *databaseConn) classify(err error) error {
-	switch err.(type) {
-	case *CallError, *NotFoundError:
+	var callErr *CallError
+	var notFound *NotFoundError
+	if errors.As(err, &callErr) || errors.As(err, &notFound) {
 		return err
 	}
-	if pqErr, ok := err.(*pq.Error); ok {
-		if pqErr.Code == "42P01" {
-			// The table named in the manifest does not exist: that is the
-			// manifest's (or the database's) fault, not the caller's.
-			return fmt.Errorf("device %q: %s", c.device.Name, pqErr.Message)
+	missingTable := fmt.Errorf("device %q: %v", c.device.Name, err)
+
+	var postgresErr *pq.Error
+	if errors.As(err, &postgresErr) {
+		if postgresErr.Code == "42P01" {
+			return missingTable
 		}
-		switch pqErr.Code.Class() {
-		case "22", "23", "42": // bad data, constraint violation, unknown column or table
-			return callErrorf("%s", pqErr.Message)
+		switch postgresErr.Code.Class() {
+		case "22", "23", "42": // bad data, constraint violation, unknown column
+			return callErrorf("%s", postgresErr.Message)
+		}
+	}
+	var mysqlErr *mysql.MySQLError
+	if errors.As(err, &mysqlErr) {
+		switch mysqlErr.Number {
+		case 1146: // no such table
+			return missingTable
+		case 1048, 1054, 1062, 1264, 1265, 1292, 1364, 1366, 1406, 1452, 3140:
+			// null not allowed, unknown column, duplicate key, value out of
+			// range / truncated / malformed, no default, too long, bad foreign key
+			return callErrorf("%s", mysqlErr.Message)
+		}
+	}
+	var sqliteErr *sqlite.Error
+	if errors.As(err, &sqliteErr) {
+		message := sqliteErr.Error()
+		switch {
+		case strings.Contains(message, "no such table"):
+			return missingTable
+		case strings.Contains(message, "no such column"), strings.Contains(message, "has no column named"),
+			sqliteErr.Code()&0xFF == 19, sqliteErr.Code()&0xFF == 20: // constraint, datatype mismatch
+			return callErrorf("%s", message)
 		}
 	}
 	return deviceError(c.device, err)
 }
 
-func assignments(data map[string]interface{}) ([]string, []interface{}, error) {
+func (c *databaseConn) assignments(data map[string]interface{}) ([]string, []interface{}, error) {
 	if len(data) == 0 {
 		return nil, nil, callErrorf("the request body must be a JSON object with at least one column")
 	}
@@ -224,7 +316,7 @@ func assignments(data map[string]interface{}) ([]string, []interface{}, error) {
 	columns := make([]string, 0, len(names))
 	values := make([]interface{}, 0, len(names))
 	for _, name := range names {
-		quoted, err := column(name)
+		quoted, err := c.column(name)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -245,7 +337,7 @@ func assignments(data map[string]interface{}) ([]string, []interface{}, error) {
 }
 
 func (c *databaseConn) lookupKey(table tableSpec, params map[string]interface{}) (string, interface{}, error) {
-	quoted, err := column(table.lookup)
+	quoted, err := c.column(table.lookup)
 	if err != nil {
 		return "", nil, err
 	}
@@ -256,32 +348,50 @@ func (c *databaseConn) lookupKey(table tableSpec, params map[string]interface{})
 	return quoted, key, nil
 }
 
+func noRow(table tableSpec, key interface{}) error {
+	return &NotFoundError{Message: fmt.Sprintf("no row with %s = %v", table.lookup, key)}
+}
+
 func (c *databaseConn) create(ctx context.Context, table tableSpec, data map[string]interface{}) (interface{}, error) {
-	columns, values, err := assignments(data)
+	columns, values, err := c.assignments(data)
 	if err != nil {
 		return nil, err
 	}
-	query := sq.Insert(table.table).Columns(columns...).Values(values...).
-		Suffix("RETURNING *").PlaceholderFormat(sq.Dollar)
-	rows, err := c.query(ctx, query)
+	insert := sq.Insert(table.table).Columns(columns...).Values(values...).PlaceholderFormat(c.dialect.placeholder)
+	if c.dialect.returning {
+		rows, err := c.query(ctx, insert.Suffix("RETURNING *"))
+		if err != nil {
+			return nil, err
+		}
+		return rows[0], nil
+	}
+	// Without RETURNING: read the new row back by its key. The key is the
+	// one in the request, or else the one the database generated.
+	result, err := c.exec(ctx, insert)
 	if err != nil {
 		return nil, err
 	}
-	return rows[0], nil
+	key, given := data[table.lookup]
+	if !given {
+		if key, err = result.LastInsertId(); err != nil {
+			return nil, err
+		}
+	}
+	return c.readOne(ctx, table, key)
 }
 
 func (c *databaseConn) readOne(ctx context.Context, table tableSpec, key interface{}) (interface{}, error) {
-	quoted, err := column(table.lookup)
+	quoted, err := c.column(table.lookup)
 	if err != nil {
 		return nil, err
 	}
-	query := sq.Select("*").From(table.table).Where(sq.Eq{quoted: key}).Limit(1).PlaceholderFormat(sq.Dollar)
+	query := sq.Select("*").From(table.table).Where(sq.Eq{quoted: key}).Limit(1).PlaceholderFormat(c.dialect.placeholder)
 	rows, err := c.query(ctx, query)
 	if err != nil {
 		return nil, err
 	}
 	if len(rows) == 0 {
-		return nil, &NotFoundError{Message: fmt.Sprintf("no row with %s = %v", table.lookup, key)}
+		return nil, noRow(table, key)
 	}
 	return rows[0], nil
 }
@@ -303,7 +413,7 @@ func (c *databaseConn) list(ctx context.Context, table tableSpec, params map[str
 	if strings.HasPrefix(orderBy, "-") {
 		orderBy, direction = orderBy[1:], "DESC"
 	}
-	quoted, err := column(orderBy)
+	quoted, err := c.column(orderBy)
 	if err != nil {
 		return nil, err
 	}
@@ -313,7 +423,7 @@ func (c *databaseConn) list(ctx context.Context, table tableSpec, params map[str
 		return nil, err
 	}
 	query := sq.Select("*").From(table.table).OrderBy(quoted + " " + direction).
-		Limit(uint64(limit)).Offset(uint64((page - 1) * limit)).PlaceholderFormat(sq.Dollar)
+		Limit(uint64(limit)).Offset(uint64((page - 1) * limit)).PlaceholderFormat(c.dialect.placeholder)
 	rows, err := c.query(ctx, query)
 	if err != nil {
 		return nil, err
@@ -331,22 +441,32 @@ func (c *databaseConn) update(ctx context.Context, table tableSpec, params, data
 	if err != nil {
 		return nil, err
 	}
-	columns, values, err := assignments(data)
+	columns, values, err := c.assignments(data)
 	if err != nil {
 		return nil, err
 	}
-	query := sq.Update(table.table).Where(sq.Eq{quoted: key}).Suffix("RETURNING *").PlaceholderFormat(sq.Dollar)
+	update := sq.Update(table.table).Where(sq.Eq{quoted: key}).PlaceholderFormat(c.dialect.placeholder)
 	for i, name := range columns {
-		query = query.Set(name, values[i])
+		update = update.Set(name, values[i])
 	}
-	rows, err := c.query(ctx, query)
-	if err != nil {
+	if c.dialect.returning {
+		rows, err := c.query(ctx, update.Suffix("RETURNING *"))
+		if err != nil {
+			return nil, err
+		}
+		if len(rows) == 0 {
+			return nil, noRow(table, key)
+		}
+		return rows[0], nil
+	}
+	if _, err := c.exec(ctx, update); err != nil {
 		return nil, err
 	}
-	if len(rows) == 0 {
-		return nil, &NotFoundError{Message: fmt.Sprintf("no row with %s = %v", table.lookup, key)}
+	// The key itself may have been changed by the update.
+	if changed, found := data[table.lookup]; found {
+		key = changed
 	}
-	return rows[0], nil
+	return c.readOne(ctx, table, key)
 }
 
 func (c *databaseConn) remove(ctx context.Context, table tableSpec, params map[string]interface{}) (interface{}, error) {
@@ -354,15 +474,18 @@ func (c *databaseConn) remove(ctx context.Context, table tableSpec, params map[s
 	if err != nil {
 		return nil, err
 	}
-	query := sq.Delete(table.table).Where(sq.Eq{quoted: key}).Suffix("RETURNING *").PlaceholderFormat(sq.Dollar)
-	rows, err := c.query(ctx, query)
+	result, err := c.exec(ctx, sq.Delete(table.table).Where(sq.Eq{quoted: key}).PlaceholderFormat(c.dialect.placeholder))
 	if err != nil {
 		return nil, err
 	}
-	if len(rows) == 0 {
-		return nil, &NotFoundError{Message: fmt.Sprintf("no row with %s = %v", table.lookup, key)}
+	deleted, err := result.RowsAffected()
+	if err != nil {
+		return nil, err
 	}
-	return map[string]interface{}{"deleted": len(rows)}, nil
+	if deleted == 0 {
+		return nil, noRow(table, key)
+	}
+	return map[string]interface{}{"deleted": deleted}, nil
 }
 
 // positive reads a whole number >= 1 from the request parameters. Query
@@ -400,6 +523,14 @@ type sqlizer interface {
 	ToSql() (string, []interface{}, error)
 }
 
+func (c *databaseConn) exec(ctx context.Context, statement sqlizer) (sql.Result, error) {
+	text, args, err := statement.ToSql()
+	if err != nil {
+		return nil, err
+	}
+	return c.db.ExecContext(ctx, text, args...)
+}
+
 // query runs a statement and returns its rows as maps keyed by column name.
 func (c *databaseConn) query(ctx context.Context, statement sqlizer) ([]map[string]interface{}, error) {
 	text, args, err := statement.ToSql()
@@ -428,9 +559,13 @@ func (c *databaseConn) query(ctx context.Context, statement sqlizer) ([]map[stri
 		row := make(map[string]interface{}, len(columns))
 		for i, value := range values {
 			if raw, isBytes := value.([]byte); isBytes {
-				switch columns[i].DatabaseTypeName() {
+				switch strings.ToUpper(columns[i].DatabaseTypeName()) {
 				case "JSON", "JSONB":
-					value = json.RawMessage(raw)
+					if json.Valid(raw) {
+						value = json.RawMessage(raw)
+					} else {
+						value = string(raw)
+					}
 				default:
 					value = string(raw)
 				}

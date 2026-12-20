@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Query",
+  "description": "Sends a query (a command ending in \"?\") and returns the instrument's answer.",
+  "x-iot-group-version-kind": {
+    "group": "scpi.iot.phz",
+    "version": "v1",
+    "kind": "Query"
+  },
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "scpi.iot.phz/v1"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "properties": {
+        "command": {
+          "description": "The command to send, without line ending.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
